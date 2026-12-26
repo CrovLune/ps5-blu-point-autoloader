@@ -31,9 +31,13 @@ components beyond what their owners provide.
 - **`ps5-blu-point/external/post_esc.bin` and
   `post_return_repair.bin`** — compiled from the C sources in the same
   directory (`post_esc.c`, `post_return_repair.c`) as part of this repository.
+- **Autoloader projects by itsPLK** — [`ps5-unified-autoloader`](https://github.com/itsPLK/ps5-unified-autoloader)
+  (GPL-3.0, source of `autoloader.elf`) and
+  [`ps5-y2jb-autoloader`](https://github.com/itsPLK/ps5-y2jb-autoloader)
+  (GPL-3.0, autoload workflow and `autoload.txt` format convention).
 - **Diagnostic collector / wrapper scripts** (`blu_autoload.py`,
   `scripts/collect_logs.py`, Docker files, tests) — added for this autoloader
-  repository.
+  repository by Darkatek7.
 
 ## Firmware binaries
 

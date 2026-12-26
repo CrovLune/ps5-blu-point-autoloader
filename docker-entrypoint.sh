@@ -26,5 +26,5 @@ while true; do
       --iface "$IFACE" --target-ip "$TARGET_IP" --firmware "$FIRMWARE" \
       --elfldr-port "$ELFLDR_PORT" --loop
   fi
-  sleep 10
+  sleep 1
 done

@@ -1,0 +1,37 @@
+name: Feature request
+description: Suggest an improvement for the autoloader, Docker setup or diagnostics
+title: "[Feature] <short description>"
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please keep requests relevant to the authorized-homebrew/autoloader use case.
+        Include which firmware versions are affected if applicable.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / use case
+      description: What is missing or annoying today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should the autoloader / Docker setup / collector do instead?
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware version(s)
+      description: Optional, e.g. 13.00 or all 2.00–13.60.
+      placeholder: "13.00"
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: This request does not ask for redistribution of Sony firmware or copyrighted payloads
+          required: true

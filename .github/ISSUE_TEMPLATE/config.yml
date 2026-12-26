@@ -1,5 +1,8 @@
-blank_issues_enabled: true
+blank_issues_enabled: false
 contact_links:
   - name: Troubleshooting and diagnostic collector
     url: https://github.com/Darkatek7/ps5-blu-point-autoloader#troubleshooting
     about: Collect an anonymized diagnostic report before opening an issue
+  - name: Releases / experimental versions
+    url: https://github.com/Darkatek7/ps5-blu-point-autoloader/releases
+    about: Check the latest experimental release and notes

@@ -1,0 +1,29 @@
+name: Question / setup help
+description: Ask a question about setup, configuration or diagnostics
+title: "[Question] <short description>"
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check the [README](https://github.com/Darkatek7/ps5-blu-point-autoloader#readme)
+        and [Troubleshooting](https://github.com/Darkatek7/ps5-blu-point-autoloader#troubleshooting)
+        first. For failures, use the **Bug report** template instead.
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What are you trying to do and where are you stuck?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Firmware version
+      description: Exact PS5 firmware version, if relevant.
+      placeholder: "13.00"
+  - type: textarea
+    id: config
+    attributes:
+      label: Relevant setup
+      description: Docker Compose or manual mode, interface/target, router/DHCPv6 setup. Do not paste secrets.

@@ -33,6 +33,7 @@ body:
       label: Result
       options:
         - "Works end-to-end (jailbreak + autoloader)"
+        - "Works, but payloads / boot notice / long-running stability has issues"
         - "Fails at a stage (see below)"
         - "Untested yet — requesting verification"
     validations:
@@ -62,7 +63,7 @@ body:
       options:
         - label: I confirmed my firmware version in Settings > System > System Information
           required: true
-        - label: I set FIRMWARE in `.env` (or `--firmware`) and rebuilt/restarted
+        - label: I set FIRMWARE in `.env` (or `--firmware`) and recreated/restarted the container
           required: true
         - label: I am testing a console I own or am authorized to test
           required: true

@@ -7,10 +7,12 @@ components beyond what their owners provide.
 
 ## Components
 
-- **PS5 blu-point exploit chain** — based on the public `ps5-blu-point`
-  research project by Gl0ttis and contributors. The upstream repository did not
-  declare an SPDX license at the time this notice was written; treat that code
-  as research material and respect the upstream authors' terms. No Sony
+- **PS5 blu-point exploit chain** — based on the public
+  [`Gl0ttis/ps5-blu-point`](https://github.com/Gl0ttis/ps5-blu-point) research
+  project by Gl0ttis and contributors (DHCPv6 OOB read, DNS stack overflow,
+  NetPool unsafe unlink, KASLR leak and ROP chain). The upstream repository did
+  not declare an SPDX license at the time this notice was written; treat that
+  code as research material and respect the upstream authors' terms. No Sony
   firmware binaries are included in this repository.
 - **Relapse / AIO multi-wait UAF, kernel R/W and workarea techniques** —
   ufm42 (`wobkot` and `kexp` projects, MIT licensed where declared) and

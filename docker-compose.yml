@@ -1,0 +1,22 @@
+services:
+  ps5-autoload:
+    build: .
+    image: ps5-blu-autoload:local
+    container_name: ps5-autoload
+    network_mode: host
+    privileged: true
+    restart: unless-stopped
+    environment:
+      IFACE: "${IFACE:-eth0}"
+      TARGET_IP: "${TARGET_IP:-10.77.0.2}"
+      FIRMWARE: "${FIRMWARE:-13.00}"
+      PS5_LL: "${PS5_LL:-}"
+      ELFLDR_PORT: "${ELFLDR_PORT:-9021}"
+    volumes:
+      # Read-only bind mount so exploit changes apply without rebuilding.
+      - ./ps5-blu-point:/app/ps5-blu-point:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

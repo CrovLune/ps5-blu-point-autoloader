@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local diagnostics / collected bug reports
+ps5-autoload-report-*.md
+collected-logs/
+
+# Firmware dumps (proprietary, never redistribute)
+firmware/
+ps5-blu-point/firmware/
+
+# Archived local development files / old logs
+_aufgeraeumt/
+
+# Logs / test output
+*.log
+*.stdout
+list_*.txt
+
+# Editors / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Secrets / local-only
+.env
+.env.*
+!.env.example
+*.local
+secrets/

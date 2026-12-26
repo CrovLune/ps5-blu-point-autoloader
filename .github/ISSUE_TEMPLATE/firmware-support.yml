@@ -1,0 +1,68 @@
+name: Firmware support
+description: Report a firmware version working or failing (full tables exist for 2.00–13.60)
+title: "[FW] <version>: <works / fails>"
+labels: ["firmware"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Offset tables for `libSceNet`, `libSceLibcInternal`, `libkernel` and the
+        kernel are already in `ps5-blu-point/offsets.py` for **2.00–13.60**
+        (56 full versions; `SCENET` additionally covers 14.00). All 56 pass the
+        offline chain checks, but only **13.00** is hardware-verified end-to-end
+        with this Docker autoloader setup. A report just needs a verified
+        checkmark or the failing stage — no offset research required unless a
+        stage actually breaks.
+
+        If it fails, please attach the anonymized report from:
+
+        ```bash
+        python3 scripts/collect_logs.py --iface eth0 --target-ip 10.77.0.2 --firmware <version>
+        ```
+  - type: input
+    id: version
+    attributes:
+      label: Firmware version
+      description: Exact version from Settings > System > System Information.
+      placeholder: "13.00"
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - "Works end-to-end (jailbreak + autoloader)"
+        - "Fails at a stage (see below)"
+        - "Untested yet — requesting verification"
+    validations:
+      required: true
+  - type: textarea
+    id: status
+    attributes:
+      label: What works / what fails
+      description: Which stage breaks (ASLR/GOT leak, TCP pivot, KASLR leak, Relapse bootstrap, elfldr/autoloader push)? Paste the relevant output or attach the report.
+      placeholder: e.g. GOT leak OK, KASLR chain crashes before socket(); buffer N+0x49998
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Diagnostic report (recommended on failure)
+      description: Attach the generated `ps5-autoload-report-*.md` from `scripts/collect_logs.py`.
+  - type: textarea
+    id: offsets
+    attributes:
+      label: Offset notes (optional)
+      description: "Only if a stage fails: offsets you verified against a dump, or a link to a memory dump of libSceNet / libSceLibcInternal / libkernel (do not attach proprietary binaries unless you have the right to share them)."
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I confirmed my firmware version in Settings > System > System Information
+          required: true
+        - label: I set FIRMWARE in `.env` (or `--firmware`) and rebuilt/restarted
+          required: true
+        - label: I am testing a console I own or am authorized to test
+          required: true

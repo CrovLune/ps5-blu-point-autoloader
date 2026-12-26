@@ -1,0 +1,66 @@
+name: Bug report
+description: Report a failure with the autoloader (attach the diagnostic report)
+title: "[Bug] <short description>"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please run the diagnostic collector on the Docker host and attach the
+        generated Markdown report:
+
+        ```bash
+        python3 scripts/collect_logs.py --iface eth0 --target-ip 10.77.0.2 --firmware 13.00
+        ```
+
+        It anonymizes IPv4/IPv6 addresses, MAC addresses and obvious secrets by
+        default. Do not attach `--raw` reports publicly.
+  - type: input
+    id: version
+    attributes:
+      label: Firmware version
+      description: Exact PS5 firmware version, e.g. 13.00, 12.70, 13.20, 13.60
+      placeholder: "13.00"
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Failing stage
+      options:
+        - "ASLR bypass / GOT leak (no Solicit or no GOT data)"
+        - "TCP pivot (connected, then timeout/crash)"
+        - "KASLR leak (0 bytes / no kernel_base)"
+        - "Relapse bootstrap / Echo"
+        - "Relapse stage / kernel exploit"
+        - "elfldr / autoloader push"
+        - "pldmgr / ftpsrv / payloads not starting"
+        - "Long-running stability (crash/reboot after DONE)"
+        - "other"
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Diagnostic report
+      description: Attach the `ps5-autoload-report-*.md` file from `scripts/collect_logs.py`, or paste its relevant sections here.
+      placeholder: Drag the generated Markdown report here and add any details.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction details
+      description: Cold boot, rest-mode wake, or manual run? How many boots succeeded/failed? Any duplicate systemd service or manual loop running alongside Docker?
+      placeholder: e.g. cold boot via power button, 2/5 boots succeed, only Docker container running
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I confirmed I am testing a console I own or am authorized to test
+          required: true
+        - label: I checked that no second autoloader/systemd service is running in parallel
+          required: true
+        - label: I reviewed the attached report for secrets (if I used --raw)
+          required: true

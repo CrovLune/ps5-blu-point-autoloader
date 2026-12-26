@@ -72,7 +72,12 @@ After success: elfldr listens on `9021`, ftpsrv on `2121`, and IPv4 stays alive.
 | `TARGET_IP` | `10.77.0.2` | PS5 IPv4 address (DHCPv4 or static) |
 | `FIRMWARE` | `13.00` | PS5 firmware version, e.g. `12.70`, `13.20`, `13.60` |
 | `PS5_LL` | empty | Optional PS5 IPv6 link-local address filter (useful on busy LANs) |
+| `PS5_MAC` | empty | Optional PS5 MAC address; derives the link-local via EUI-64 if `PS5_LL` is empty |
+| `PAYLOAD` | `relapse` | Exploit payload name |
+| `RETRY_DELAY` | `2` | Seconds between failed whole-cycle retries |
 | `ELFLDR_PORT` | `9021` | Payload port served by elfldr after the exploit |
+
+Invalid configuration (bad `IFACE`/`TARGET_IP`/`FIRMWARE`, invalid `PS5_MAC`, missing autoloader/payload files) exits with code **2** and a clear message instead of retrying forever. For manual runs, the same variables are read by `blu_autoload.py`; CLI flags override environment values. The legacy aliases `PS5_FIRMWARE` and `ELFDR_PORT` are also accepted.
 
 `ps5-blu-point/` is bind-mounted read-only; code changes take effect on the next container cycle without rebuilding. Rebuild after changing `blu_autoload.py`, `autoloader.elf`, or the entrypoint:
 
@@ -183,5 +188,6 @@ This autoloader wraps and builds on the work of others:
 - **kexp kernel payload:** [ufm42/kexp](https://github.com/ufm42/kexp) by ufm42 (MIT).
 - **ELF loader / payload delivery:** [ps5-payload-dev/elfldr](https://github.com/ps5-payload-dev/elfldr) (GPL-3.0).
 - **Autoloader projects:** [itsPLK/ps5-unified-autoloader](https://github.com/itsPLK/ps5-unified-autoloader) (source of `autoloader.elf`, GPL-3.0) and [itsPLK/ps5-y2jb-autoloader](https://github.com/itsPLK/ps5-y2jb-autoloader) (autoload/`autoload.txt` workflow and format inspiration, GPL-3.0).
+- **Configuration hardening ideas:** [NotUncleBob](https://github.com/NotUncleBob) (PR #2: env-driven defaults, `PS5_MAC` link-local derivation, config-error exit code).
 
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for provenance, third-party components and their licenses. No warranty is provided and use is at your own risk. This repository does not redistribute Sony firmware binaries.

@@ -182,7 +182,8 @@ def collect_docker(container: str, tail: int) -> tuple[list[str], str]:
                 if "=" not in item:
                     continue
                 key, val = item.split("=", 1)
-                if key in {"IFACE", "TARGET_IP", "FIRMWARE", "PS5_LL", "ELFLDR_PORT", "PYTHONUNBUFFERED"}:
+                if key in {"IFACE", "TARGET_IP", "FIRMWARE", "PS5_LL", "PS5_MAC",
+                           "PAYLOAD", "RETRY_DELAY", "ELFLDR_PORT", "PYTHONUNBUFFERED"}:
                     safe_env[key] = val
             summary = {
                 "Id": d.get("Id"),

@@ -11,6 +11,9 @@ services:
       TARGET_IP: "${TARGET_IP:-10.77.0.2}"
       FIRMWARE: "${FIRMWARE:-13.00}"
       PS5_LL: "${PS5_LL:-}"
+      PS5_MAC: "${PS5_MAC:-}"
+      PAYLOAD: "${PAYLOAD:-relapse}"
+      RETRY_DELAY: "${RETRY_DELAY:-2}"
       ELFLDR_PORT: "${ELFLDR_PORT:-9021}"
     volumes:
       # Read-only bind mount so exploit changes apply without rebuilding.

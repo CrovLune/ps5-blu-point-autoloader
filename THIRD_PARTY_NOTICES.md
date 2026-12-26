@@ -38,6 +38,10 @@ components beyond what their owners provide.
 - **Diagnostic collector / wrapper scripts** (`blu_autoload.py`,
   `scripts/collect_logs.py`, Docker files, tests) — added for this autoloader
   repository by Darkatek7.
+- **Configuration hardening ideas** — environment-first defaults, EUI-64
+  link-local derivation from `PS5_MAC`, and exit-code-2 configuration
+  validation were inspired by [NotUncleBob](https://github.com/NotUncleBob)'s
+  PR #2 (`refactor/env-driven-config`) and adapted to the current tree.
 
 ## Firmware binaries
 

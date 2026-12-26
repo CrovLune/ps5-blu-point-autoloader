@@ -227,7 +227,18 @@ def resolve_interface(iface, ifindex=None):
                    f'adapter index ({_ifindex}) — using scope ID for sockets')
     else:
         _ifname = iface
-        _ifindex = socket.if_nametoindex(iface)
+        try:
+            _ifindex = socket.if_nametoindex(iface)
+        except OSError:
+            print(f'[-] Interface "{iface}" does not exist (configuration error).')
+            try:
+                names = sorted(name for _, name in socket.if_nameindex())
+                if names:
+                    print(f'    Available interfaces: {", ".join(names)}')
+            except OSError:
+                pass
+            print('    Fix the IFACE setting or pass --ifindex N.')
+            sys.exit(2)  # configuration error (do not retry)
         _scopeid = _ifindex
         _scapy_iface = iface
 
@@ -467,7 +478,7 @@ def load_offsets(fw_version):
     if fw_version not in FIRMWARE_OFFSETS:
         print(f'[-] Unknown firmware {fw_version}. '
               f'Known: {", ".join(FIRMWARE_OFFSETS)}')
-        sys.exit(1)
+        sys.exit(2)  # configuration error (do not retry)
     return FIRMWARE_OFFSETS[fw_version]
 
 

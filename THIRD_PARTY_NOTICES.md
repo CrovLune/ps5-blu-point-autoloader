@@ -40,8 +40,9 @@ components beyond what their owners provide.
   repository by Darkatek7.
 - **Configuration hardening ideas** — environment-first defaults, EUI-64
   link-local derivation from `PS5_MAC`, and exit-code-2 configuration
-  validation were inspired by [NotUncleBob](https://github.com/NotUncleBob)'s
-  PR #2 (`refactor/env-driven-config`) and adapted to the current tree.
+  validation were contributed/inspired by NotUncleBob (MergeConflict) in
+  [PR #2](https://github.com/Darkatek7/ps5-blu-point-autoloader/pull/2)
+  (`refactor/env-driven-config`) and adapted to the current tree.
 
 ## Firmware binaries
 

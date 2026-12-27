@@ -1,0 +1,43 @@
+# Confirmed firmwares
+
+Which PS5 firmwares have actually been run on real hardware with this autoloader, based on community reports on X and merged PRs. Offset tables existing for a firmware only means the chain builds offline, not that anyone has booted it on a console.
+
+Last updated: 2026-12-28
+
+## Status
+
+| Firmware | Status | Tested by | Source |
+|---|---|---|---|
+| 4.51 | ✅ Hardware-verified | hadobedo | [PR #4](https://github.com/Darkatek7/ps5-blu-point-autoloader/pull/4) (merged) |
+| 6.50 | ✅ Hardware-verified | edikiuspy ([@EDIKIUS_](https://x.com/EDIKIUS_)) | [PR #7](https://github.com/Darkatek7/ps5-blu-point-autoloader/pull/7) (merged), [X reply](https://x.com/EDIKIUS_/status/2137319443520999737) |
+| 9.40 | ✅ Hardware-verified | @venom1000 | [X reply](https://x.com/venom1000/status/2137073042589356470), [video](https://x.com/venom1000/status/2137073421918089671) |
+| 11.20 | ✅ Hardware-verified | @Eneramo_Dabeba | [X reply](https://x.com/Eneramo_Dabeba/status/2137199136470700328) |
+| 13.00 | ✅ Hardware-verified | Darkatek7 (author) | [Release post](https://x.com/Darkatek71/status/2136912660344238587) |
+| 13.40 | ✅ Hardware-verified (reported) | @Cloudiny7 | [X reply](https://x.com/Cloudiny7/status/2137316224459555022), [quote post](https://x.com/Cloudiny7/status/2137065602405773693) |
+| 13.42 | ✅ Hardware-verified | @0x1vanknmk (PS5 Pro) | [X reply](https://x.com/0x1vanknmk/status/2137048553541251156), [PR #6](https://github.com/Darkatek7/ps5-blu-point-autoloader/pull/6) (draft) |
+| 13.60 | ✅ Hardware-verified | @venom1000, @czupryneq, @FRAZZON2 (Pro), @FabricioAraujo | [venom1000](https://x.com/venom1000/status/2137073042589356470), [czupryneq](https://x.com/czupryneq/status/2137287616735408345), [FRAZZON2](https://x.com/FRAZZON2/status/2137305446633398632), [FabricioAraujo](https://x.com/FabricioAraujo/status/2137327193428472020) |
+| All other 2.00–13.60 versions | ⚠️ Offsets present, untested | | |
+| 14.00 | ❌ Not supported (SCENET userland offsets only, no kernel/Relapse chain) | | |
+| 14.10 and newer | ❌ Not supported (no offsets) | | |
+
+## Notes on the reports
+
+- **4.51**: hadobedo ran the full chain on a console up to `autoloader.elf` sent and `done: all payloads pushed`. Uses `KASLR_SETTLE_US=300000` and `PAYLOAD_DELAY=15` there. Only 4.51 was tested on hardware in that PR; the 4.00–6.50 fixes it ports are offline-checked only.
+- **6.50**: edikiuspy tested on a retail PS5 with Docker Compose, full chain through pldmgr loading payloads. Later reported 5 runs on 6.50 in one day with no kernel panics. On 6.50, trigger the exploit after signing in and reaching the home screen, otherwise kstuff-ng / OnionHEN may report kstuff not loaded. The same `node_mutex` fix also went in for 6.00 and 6.02, but those two have not been reported on hardware.
+- **9.40**: @venom1000 said it "works on both" of their consoles (9.40 and 13.60), "as a first step it works on 9.40 with unactivated disc drive". The attached video shows a run with `--firmware 9.40`. They also noted that adding ps5-ddd-bypass disrupted things.
+- **11.20**: @Eneramo_Dabeba wrote "work fine on 11.20". The same reply mentions a game showing "update now or later" on launch, which is a separate payload/HEN thing, not the chain itself.
+- **13.00**: verified end-to-end by the author on real hardware (release).
+- **13.40**: @Cloudiny7 replied "Confirm it's working perfect!" with a container log screenshot whose header reads `Firmware 13.40 | payload: relapse`. The visible part of the screenshot shows the start of the run (ASLR attempts with ignored Solicits from other devices), not the final success lines.
+- **13.42**: @0x1vanknmk on a 13.42 Pro: "Got it working on 13.42 Pro. The full chain lands reliably. It crashed once on the KASLR stage but succeeded on the next boots." Also listed in draft PR #6 (macOS scapy fix), tested on firmware 13.42.
+- **13.60**: four separate reports. @czupryneq "works on 13.60", @FRAZZON2 "testado e aprovado fw 13.60 pro", @FabricioAraujo "works flawless here (13.60)", plus @venom1000 above.
+
+## Reported problems
+
+| Firmware | Report | Source |
+|---|---|---|
+| 4.03 | @0xCryptoAdiict: "testing it and it crashes". Posted 2026-12-27 05:27 (Vienna), before the 4.51 fixes from PR #4 were merged (19:39 Vienna), so it may have been the old 4.x bugs. Not retested since. | [X reply](https://x.com/0xCryptoAdiict/status/2137042759005712638) |
+| 8.00 | Not tested yet; @DwayneDiblee offered to test it. | [X reply](https://x.com/DwayneDiblee/status/2137330866560885095) |
+
+## Add a report
+
+Tested another firmware? Open an issue with the [firmware-support template](https://github.com/Darkatek7/ps5-blu-point-autoloader/issues/new?template=firmware-support.yml) and attach a report from `scripts/collect_logs.py`, or reply with your FW and result on X.

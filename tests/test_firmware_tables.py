@@ -29,6 +29,17 @@ class FirmwareTablesTests(unittest.TestCase):
         extras = set(SCENET) - set(KERNEL)
         self.assertEqual(extras, {"14.00"})
 
+    def test_6x_relapse_node_mutex_matches_kernel_ntpadj(self):
+        six = [fw for fw in KERNEL if fw.startswith("6.")]
+        self.assertEqual(six, ["6.00", "6.02", "6.50"])
+        for fw in six:
+            self.assertEqual(RELAPSE_OFFSETS[fw]["node_mutex"], KERNEL[fw]["ntpadj"], fw)
+
+    def test_all_full_versions_have_aio_submit_read_wrapper(self):
+        full = sorted(set(KERNEL) & set(LC_GADGETS) & set(LK_WRAPPERS), key=version_key)
+        missing = [fw for fw in full if "aio_submit_read" not in LK_WRAPPERS[fw]]
+        self.assertEqual(missing, [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -18,7 +18,15 @@ A Docker container waits for the PS5's DHCPv6 Solicit, runs the full exploit cha
 
 - **Static/offline:** all 56 versions pass `python3 ps5-blu-point/tools/verify.py -t chain` (pivot size, KASLR size, GOT target, Relapse bootstrap and stage-chain structure; **392 checks**).
 - **Emulator:** 13.00 passes the Unicorn replay (`6/6`) when the 13.00 firmware dumps are supplied locally.
-- **Real hardware end-to-end:** 13.00 is the verified configuration in this Docker setup. Other versions have complete offset tables and pass offline checks, but are **not yet hardware-verified with this autoloader wrapper** — please report results with the [firmware support template](https://github.com/Darkatek7/ps5-blu-point-autoloader/issues/new?template=firmware-support.yml).
+- **Real hardware end-to-end:** 13.00 is the verified configuration in this Docker setup. Other versions have complete offset tables and pass offline checks, but are **not yet hardware-verified with this autoloader wrapper**.
+
+### Hardware-verified firmware reports
+
+| Firmware | Result |
+|---|---|
+| `13.00` | Verified end-to-end (jailbreak + autoloader) with this Docker setup |
+
+If you test another firmware in `2.00–13.60`, please submit the result with the [firmware-support.yml](https://github.com/Darkatek7/ps5-blu-point-autoloader/issues/new?template=firmware-support.yml) issue template and attach a report from `scripts/collect_logs.py`.
 
 Firmware dumps (Sony SPRX binaries) are **not included** in this repository; supply your own locally for the NID/byte/emulation tiers if you want to verify another version.
 
@@ -29,6 +37,8 @@ Firmware dumps (Sony SPRX binaries) are **not included** in this repository; sup
 - DHCPv6 **disabled on your router/UniFi** so the container's rogue DHCPv6 server is the only responder
 - PS5 firmware in the supported range (`2.00–13.60`, tested with `13.00`)
 - For the default mode: a pldmgr setup on the PS5 (`/data/pldmgr/autoload.txt`), or use `--use-config` to push ELF files from the host instead
+
+> **No router or hotspot needed.** Any Linux host (Raspberry Pi, mini-PC, NAS, or bridged Linux VM) on the same LAN / Layer-2 segment works, as long as DHCPv6 is disabled on the main router.
 
 ## Quick start (Docker Compose)
 
@@ -140,6 +150,17 @@ Common issues:
 - **Duplicate runners**: stop/disable any old systemd service or manual loop before using Docker Compose.
 - **Collector shows `ftpsrv` down but `elfldr` up**: check `/data/pldmgr/autoload.txt` and give pldmgr a few seconds to start payloads.
 - **Firmware fails at a stage**: open a firmware-support issue with the collected report and the exact firmware version.
+
+## FAQ
+
+**I don't have `pldmgr` on the PS5 yet. Can I still run this?**
+Yes. After the exploit finishes, `elfldr` listens on port `9021`, so you can push payloads manually once. Alternatively, use `--use-config` to push host-side ELF files listed in `autoload.txt` (see [Manual usage](#manual-usage-without-docker)).
+
+**Can I run this with Docker Desktop on Windows or macOS?**
+Not reliably. `network_mode: host` does not pass raw sockets cleanly on Docker Desktop. Use a real Linux host, Raspberry Pi, or bridged Linux VM. On Windows you can also use the manual Scapy + Npcap path described in [`ps5-blu-point/README.md`](ps5-blu-point/README.md).
+
+**Does this work on an ESP32 or LuckFox Pico?**
+LuckFox Pico and other small Linux SBCs work well as a dedicated LAN box. ESP32 is not supported by this Python/Docker stack.
 
 ## Verification and development
 

@@ -5,7 +5,7 @@ Thanks for testing and improving the autoloader.
 ## Quick checks before opening a PR
 
 ```bash
-python3 -m compileall -q blu_autoload.py ps5-blu-point scripts tests
+python3 -m compileall -q blu_autoload.py webui.py ps5-blu-point scripts tests
 python3 -m unittest discover -s tests -v
 python3 ps5-blu-point/tools/verify.py -t chain
 ```

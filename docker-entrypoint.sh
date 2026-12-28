@@ -11,11 +11,31 @@
 #   ELFLDR_PORT optional elfldr port (default: 9021)
 #   PAYLOAD     exploit payload (default: relapse)
 #   RETRY_DELAY seconds between failed whole-cycle retries (default: 2)
+#   WEBUI_ENABLED  optional Web UI (default: 0 / off). Accepts 1, true, yes.
+#   WEBUI_PORT     Web UI listen port (default: 9055)
+#   WEBUI_HOST     Web UI bind address (default: 0.0.0.0)
+#   WEBUI_AUTO_START / AUTO_START  start the daemon when the Web UI boots
+#   DATA_DIR       persistent Web UI config directory (default: /data)
 # blu_autoload.py itself reads these variables (CLI flags override).
+#
+# When WEBUI_ENABLED is off, this script runs the original headless loop and
+# does not start an HTTP server or open a listening port.
 set -u
 
+APP_DIR="${APP_DIR:-/app}"
+
+webui_flag=$(printf '%s' "${WEBUI_ENABLED:-0}" | tr '[:upper:]' '[:lower:]')
+case "$webui_flag" in
+  1|true|yes)
+    DATA_DIR="${DATA_DIR:-/data}"
+    export DATA_DIR
+    mkdir -p "$DATA_DIR"
+    exec python3 -u "$APP_DIR/webui.py"
+    ;;
+esac
+
 while true; do
-  python3 -u /app/blu_autoload.py --loop
+  python3 -u "$APP_DIR/blu_autoload.py" --loop
   rc=$?
   if [ "$rc" -eq 2 ]; then
     echo "[-] Configuration error (exit 2). Fix IFACE / TARGET_IP / FIRMWARE /"

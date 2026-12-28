@@ -17,11 +17,22 @@ services:
       KASLR_SETTLE_US: "${KASLR_SETTLE_US:-0}"
       PAYLOAD_DELAY: "${PAYLOAD_DELAY:-0}"
       ELFLDR_PORT: "${ELFLDR_PORT:-9021}"
+      WEBUI_ENABLED: "${WEBUI_ENABLED:-0}"
+      WEBUI_PORT: "${WEBUI_PORT:-9055}"
+      WEBUI_HOST: "${WEBUI_HOST:-0.0.0.0}"
+      WEBUI_AUTO_START: "${WEBUI_AUTO_START:-}"
+      AUTO_START: "${AUTO_START:-}"
+      DATA_DIR: "${DATA_DIR:-/data}"
     volumes:
       # Read-only bind mount so exploit changes apply without rebuilding.
       - ./ps5-blu-point:/app/ps5-blu-point:ro
+      # Persist optional Web UI config across restarts. Unused while WEBUI_ENABLED=0.
+      - ps5-autoload-data:/data
     logging:
       driver: json-file
       options:
         max-size: "10m"
         max-file: "3"
+
+volumes:
+  ps5-autoload-data:

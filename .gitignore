@@ -48,3 +48,7 @@ Thumbs.db
 !.env.example
 *.local
 secrets/
+
+# Optional Web UI persisted config (local runs)
+data/
+webui-config.json

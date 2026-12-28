@@ -88,8 +88,44 @@ After success: elfldr listens on `9021`, ftpsrv on `2121`, and IPv4 stays alive.
 | `KASLR_SETTLE_US` | `0` | Optional settle window (us) before the KASLR route socket (e.g. `300000` on 4.51) |
 | `PAYLOAD_DELAY` | `0` | Optional seconds to wait after elfldr comes up before pushing payloads (e.g. `15` on 4.51) |
 | `ELFLDR_PORT` | `9021` | Payload port served by elfldr after the exploit |
+| `WEBUI_ENABLED` | `0` | Optional Web UI. Off by default; accepts `1`, `true`, `yes` (case-insensitive) |
+| `WEBUI_PORT` | `9055` | Web UI listen port (used only when `WEBUI_ENABLED` is on) |
+| `WEBUI_HOST` | `0.0.0.0` | Web UI bind address (used only when `WEBUI_ENABLED` is on) |
+| `WEBUI_AUTO_START` / `AUTO_START` | empty | When the Web UI is on, start `blu_autoload.py --loop` on boot. Empty lets the UI decide (see below) |
 
 Invalid configuration (bad `IFACE`/`TARGET_IP`/`FIRMWARE`, invalid `PS5_MAC`, missing autoloader/payload files) exits with code **2** and a clear message instead of retrying forever. For manual runs, the same variables are read by `blu_autoload.py`; CLI flags override environment values. The legacy aliases `PS5_FIRMWARE` and `ELFDR_PORT` are also accepted.
+
+### Optional Web UI
+
+The container stays a headless daemon unless you opt in. With `WEBUI_ENABLED=0` (the default), `docker-entrypoint.sh` runs the same loop as before and opens **no** listening port.
+
+```bash
+# in .env
+WEBUI_ENABLED=1
+# then rebuild / recreate
+docker compose up -d --build
+```
+
+Open `http://<docker-host>:9055` on the LAN. Because Compose uses `network_mode: host`, the UI binds on the host itself (`WEBUI_HOST` / `WEBUI_PORT`).
+
+The UI is a small Python standard-library server (no Flask, no CDN, no extra packages). It can:
+
+- detect host interfaces (physical LAN names such as `eth*` / `en*` / `end*` / `wlan*` first; `lo` is hidden) and load firmware versions from `blu_autoload`
+- edit every current autoloader option, with a live EUI-64 IPv6 link-local preview from `PS5_MAC`
+- Start / Stop / Restart / Save & Restart the `blu_autoload.py --loop` supervisor, plus a one-shot `--dry-run`
+- stream logs over Server-Sent Events, and collect an anonymized diagnostic report in the browser
+
+Saved settings live in `/data/webui-config.json` on the `ps5-autoload-data` volume, so they survive container restarts. Environment variables seed the first-run defaults.
+
+`WEBUI_AUTO_START` (or `AUTO_START`) controls boot behaviour while the UI is enabled:
+
+- `1` / `true` / `yes`: start the daemon automatically
+- `0` / `false` / `no`: wait until you press Start
+- empty: start automatically if autoloader env vars are already set, or if you enabled auto-start in the UI and saved it
+
+> **No authentication.** The Web UI is meant for a trusted LAN. Do not publish port 9055 to the internet or an untrusted network. Anyone who can open the page can start the exploit daemon and read logs.
+
+A configuration error (exit code 2) is shown in the UI status instead of spinning in a restart loop. Stop / Restart / container SIGTERM terminate the autoloader process group.
 
 `ps5-blu-point/` is bind-mounted read-only; code changes take effect on the next container cycle without rebuilding. Rebuild after changing `blu_autoload.py`, `autoloader.elf`, or the entrypoint:
 
@@ -170,7 +206,7 @@ No external Python dependencies are needed for the offline chain checks:
 
 ```bash
 # compile all Python sources
-python3 -m compileall -q blu_autoload.py ps5-blu-point scripts tests
+python3 -m compileall -q blu_autoload.py webui.py ps5-blu-point scripts tests
 
 # unit tests (firmware table counts, collector redaction)
 python3 -m unittest discover -s tests -v
@@ -191,6 +227,7 @@ The GitHub Actions workflow runs compile checks, the unit tests and the 56-versi
 | Path | Purpose |
 |---|---|
 | `blu_autoload.py` | Host glue: exploit runner, elfldr wait, autoloader/ELF push, `--loop`, firmware listing |
+| `webui.py`, `webui/` | Optional stdlib Web UI and process supervisor (`WEBUI_ENABLED`) |
 | `Dockerfile`, `docker-compose.yml`, `docker-entrypoint.sh` | Host-networked privileged container daemon |
 | `.env.example` | Configuration template for Compose |
 | `autoloader.elf` | Default autoloader payload pushed to elfldr (loads pldmgr list on PS5) |
@@ -199,7 +236,7 @@ The GitHub Actions workflow runs compile checks, the unit tests and the 56-versi
 | `ps5-blu-point/` | Core exploit: driver, firmware offsets, ROP chains, KASLR, Relapse stages, tools |
 | `ps5-blu-point/offsets.py` | 57 firmware offset sets (56 full kernel-chain versions + 14.00 SCENET-only) |
 | `ps5-blu-point/tools/` | `verify.py` (NID/byte/chain/emulator tiers), `replay_chain.py`, `verify_offsets.py` |
-| `tests/` | Unit tests for firmware table coverage and log redaction |
+| `tests/` | Unit tests for firmware tables, log redaction, and the optional Web UI |
 | `.github/` | CI workflow and issue templates |
 
 ## Credits and license

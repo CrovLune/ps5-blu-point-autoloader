@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PS5 blu-point autoloader</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%2317202b'/><path d='M3 11h10v2H3zm1-7h8v6H4z' fill='%234c8dff'/></svg>">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>PS5 blu-point autoloader</h1>
+      <p class="muted">Optional LAN control panel for the Docker daemon</p>
+    </div>
+    <div class="status-wrap">
+      <span id="status-badge" class="badge stopped">stopped</span>
+      <span id="status-detail" class="muted"></span>
+    </div>
+  </header>
+
+  <p class="security">
+    This Web UI has no authentication. Keep it on a trusted LAN and do not expose port 9055 to the internet.
+  </p>
+
+  <main class="layout">
+    <section class="panel">
+      <h2>Configuration</h2>
+      <form id="config-form" autocomplete="off">
+        <label>
+          Interface (IFACE)
+          <select id="iface" name="IFACE"></select>
+        </label>
+        <label>
+          PS5 IPv4 (TARGET_IP)
+          <input id="target-ip" name="TARGET_IP" required>
+        </label>
+        <label>
+          Firmware (FIRMWARE)
+          <select id="firmware" name="FIRMWARE"></select>
+        </label>
+        <label>
+          Payload (PAYLOAD)
+          <input id="payload" name="PAYLOAD" value="relapse">
+        </label>
+        <label>
+          PS5 MAC (PS5_MAC)
+          <input id="ps5-mac" name="PS5_MAC" placeholder="aa:bb:cc:dd:ee:ff">
+        </label>
+        <p id="ll-preview" class="preview muted">Link-local preview: —</p>
+        <label>
+          PS5 link-local override (PS5_LL)
+          <input id="ps5-ll" name="PS5_LL" placeholder="optional, overrides MAC derivation">
+        </label>
+        <div class="grid-2">
+          <label>
+            Retry delay s (RETRY_DELAY)
+            <input id="retry-delay" name="RETRY_DELAY" inputmode="decimal">
+          </label>
+          <label>
+            elfldr port (ELFLDR_PORT)
+            <input id="elfldr-port" name="ELFLDR_PORT" inputmode="numeric">
+          </label>
+          <label>
+            KASLR settle µs (KASLR_SETTLE_US)
+            <input id="kaslr-settle" name="KASLR_SETTLE_US" inputmode="numeric">
+          </label>
+          <label>
+            Payload delay s (PAYLOAD_DELAY)
+            <input id="payload-delay" name="PAYLOAD_DELAY" inputmode="decimal">
+          </label>
+        </div>
+        <label class="check">
+          <input id="auto-start" name="AUTO_START" type="checkbox">
+          Auto-start daemon on container boot (AUTO_START)
+        </label>
+        <p id="form-errors" class="errors" hidden></p>
+        <div class="actions">
+          <button type="button" id="btn-save">Save</button>
+          <button type="button" id="btn-start" class="primary">Start</button>
+          <button type="button" id="btn-stop">Stop</button>
+          <button type="button" id="btn-restart">Restart</button>
+          <button type="button" id="btn-save-restart" class="primary">Save &amp; Restart</button>
+          <button type="button" id="btn-dry-run">Dry-run</button>
+          <button type="button" id="btn-diag">Diagnostic report</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel logs-panel">
+      <div class="logs-head">
+        <h2>Live logs</h2>
+        <div class="actions compact">
+          <label class="check inline">
+            <input id="auto-scroll" type="checkbox" checked>
+            Auto-scroll
+          </label>
+          <button type="button" id="btn-clear-logs">Clear</button>
+        </div>
+      </div>
+      <pre id="log-view" class="logs" aria-live="polite"></pre>
+    </section>
+  </main>
+
+  <dialog id="diag-dialog">
+    <form method="dialog" class="diag-box">
+      <div class="logs-head">
+        <h2>Anonymized diagnostic report</h2>
+        <div class="actions compact">
+          <button type="button" id="btn-copy-diag">Copy</button>
+          <button value="close">Close</button>
+        </div>
+      </div>
+      <p class="muted">IPs, MACs and obvious secrets are replaced with placeholders. Review before posting publicly.</p>
+      <textarea id="diag-text" readonly></textarea>
+    </form>
+  </dialog>
+
+  <dialog id="dry-dialog">
+    <form method="dialog" class="diag-box">
+      <div class="logs-head">
+        <h2>Dry-run output</h2>
+        <button value="close">Close</button>
+      </div>
+      <pre id="dry-text" class="logs"></pre>
+    </form>
+  </dialog>
+
+  <script src="/app.js"></script>
+</body>
+</html>

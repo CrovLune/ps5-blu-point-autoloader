@@ -1,6 +1,6 @@
 # Confirmed firmwares
 
-Which PS5 firmwares have actually been run on real hardware with this autoloader, based on community reports on X and merged PRs. Offset tables existing for a firmware only means the chain builds offline, not that anyone has booted it on a console.
+Which PS5 firmwares have actually been run on real hardware with this autoloader, based on community reports on X, GitHub issues and merged PRs. Offset tables existing for a firmware only means the chain builds offline, not that anyone has booted it on a console.
 
 Last updated: 2026-12-28
 
@@ -10,6 +10,8 @@ Last updated: 2026-12-28
 |---|---|---|---|
 | 4.51 | ✅ Hardware-verified | hadobedo | [PR #4](https://github.com/Darkatek7/ps5-blu-point-autoloader/pull/4) (merged) |
 | 6.50 | ✅ Hardware-verified | edikiuspy ([@EDIKIUS_](https://x.com/EDIKIUS_)) | [PR #7](https://github.com/Darkatek7/ps5-blu-point-autoloader/pull/7) (merged), [X reply](https://x.com/EDIKIUS_/status/2137319443520999737) |
+| 8.00 | ✅ Hardware-verified | panik303, @DwayneDiblee | [Issue #9](https://github.com/Darkatek7/ps5-blu-point-autoloader/issues/9), [X reply](https://x.com/DwayneDiblee/status/2137475820322988537), [follow-up](https://x.com/DwayneDiblee/status/2137536053217030308) |
+| 9.00 | ✅ Hardware-verified | @RayoX63 (PS5 FAT) | [X reply](https://x.com/RayoX63/status/2137646609210995164) |
 | 9.40 | ✅ Hardware-verified | @venom1000 | [X reply](https://x.com/venom1000/status/2137073042589356470), [video](https://x.com/venom1000/status/2137073421918089671) |
 | 11.20 | ✅ Hardware-verified | @Eneramo_Dabeba | [X reply](https://x.com/Eneramo_Dabeba/status/2137199136470700328) |
 | 13.00 | ✅ Hardware-verified | Darkatek7 (author) | [Release post](https://x.com/Darkatek71/status/2136912660344238587) |
@@ -24,19 +26,20 @@ Last updated: 2026-12-28
 
 - **4.51**: hadobedo ran the full chain on a console up to `autoloader.elf` sent and `done: all payloads pushed`. Uses `KASLR_SETTLE_US=300000` and `PAYLOAD_DELAY=15` there. Only 4.51 was tested on hardware in that PR; the 4.00–6.50 fixes it ports are offline-checked only.
 - **6.50**: edikiuspy tested on a retail PS5 with Docker Compose, full chain through pldmgr loading payloads. Later reported 5 runs on 6.50 in one day with no kernel panics. On 6.50, trigger the exploit after signing in and reaching the home screen, otherwise kstuff-ng / OnionHEN may report kstuff not loaded. The same `node_mutex` fix also went in for 6.00 and 6.02, but those two have not been reported on hardware.
+- **8.00**: two separate reports on 2026-12-28. panik303 opened [issue #9](https://github.com/Darkatek7/ps5-blu-point-autoloader/issues/9) with the result "Works end-to-end (jailbreak + autoloader)" and confirmed the firmware in Settings > System > System Information. They also noticed the autoload being reported as complete before it actually was: the 10 second delay after kstuff-ng looked like completion, but the rest of the payloads still ran. @DwayneDiblee wrote ["ok dude thats working fine here on 8.0.0 will submit a log!"](https://x.com/DwayneDiblee/status/2137475820322988537), then later ["rebooted 10 times from cold 10 successful jailbreaks"](https://x.com/DwayneDiblee/status/2137536053217030308). That follow-up doesn't repeat the firmware, but it comes after the 8.0.0 report. No log has been posted yet.
+- **9.00**: @RayoX63 wrote ["It worked perfectly for me (5/5) on PS5 FAT 9.0 with Luckfox Pico Max in approximately 20 seconds on each boot."](https://x.com/RayoX63/status/2137646609210995164) They wrote "9.0", which is taken here as 9.00.
 - **9.40**: @venom1000 said it "works on both" of their consoles (9.40 and 13.60), "as a first step it works on 9.40 with unactivated disc drive". The attached video shows a run with `--firmware 9.40`. They also noted that adding ps5-ddd-bypass disrupted things.
 - **11.20**: @Eneramo_Dabeba wrote "work fine on 11.20". The same reply mentions a game showing "update now or later" on launch, which is a separate payload/HEN thing, not the chain itself.
 - **13.00**: verified end-to-end by the author on real hardware (release).
 - **13.40**: @Cloudiny7 replied "Confirm it's working perfect!" with a container log screenshot whose header reads `Firmware 13.40 | payload: relapse`. The visible part of the screenshot shows the start of the run (ASLR attempts with ignored Solicits from other devices), not the final success lines.
 - **13.42**: @0x1vanknmk on a 13.42 Pro: "Got it working on 13.42 Pro. The full chain lands reliably. It crashed once on the KASLR stage but succeeded on the next boots." Also listed in draft PR #6 (macOS scapy fix), tested on firmware 13.42.
-- **13.60**: four separate reports. @czupryneq "works on 13.60", @FRAZZON2 "testado e aprovado fw 13.60 pro", @FabricioAraujo "works flawless here (13.60)", plus @venom1000 above.
+- **13.60**: four separate reports. @czupryneq "works on 13.60", @FRAZZON2 "testado e aprovado fw 13.60 pro", @FabricioAraujo "works flawless here (13.60)", plus @venom1000 above. Later, @KernelMaligno [ran the full chain on 13.60](https://x.com/KernelMaligno/status/2137630950045479341) from a Linux VM wired directly to the PS5 and got the exploit and DDD bypass through, but then hit "disc unsupported". That's the disc pairing side, not the chain failing to land.
 
 ## Reported problems
 
 | Firmware | Report | Source |
 |---|---|---|
-| 4.03 | @0xCryptoAdiict: "testing it and it crashes". Posted 2026-12-27 05:27 (Vienna), before the 4.51 fixes from PR #4 were merged (19:39 Vienna), so it may have been the old 4.x bugs. Not retested since. | [X reply](https://x.com/0xCryptoAdiict/status/2137042759005712638) |
-| 8.00 | Not tested yet; @DwayneDiblee offered to test it. | [X reply](https://x.com/DwayneDiblee/status/2137330866560885095) |
+| 4.03 | @0xCryptoAdiict: "testing it and it crashes". Posted 2026-12-27 05:27 (Vienna), before the 4.51 fixes from PR #4 were merged (19:39 Vienna), so it may have been the old 4.x bugs. Not retested since. On 2026-12-28 they added that on 4.03 KStuff-ng 1.06 doesn't load, so shadowmount+ can't load either. | [X reply](https://x.com/0xCryptoAdiict/status/2137042759005712638), [later reply](https://x.com/0xCryptoAdiict/status/2137379918476624250) |
 
 ## Add a report
 

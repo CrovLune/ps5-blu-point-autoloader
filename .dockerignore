@@ -12,6 +12,6 @@ ps5-blu-point/__pycache__
 ps5-blu-point/chains/__pycache__
 ps5-blu-point/tools/__pycache__
 tests
-scripts
 ps5-autoload-report-*.md
 ps5-blu-point/external/*.md
+data/

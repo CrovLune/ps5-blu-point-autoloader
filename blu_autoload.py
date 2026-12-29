@@ -387,6 +387,11 @@ def do_cycle(args, steps):
             print(f"[*] Pushing kstuff -> {args.target_ip}:{args.elfldr_port}")
             if not push_payload(args.target_ip, args.elfldr_port, args.kstuff):
                 return False
+            print(f"[*] Waiting {args.kstuff_delay:.0f}s for kstuff to initialize...")
+            time.sleep(args.kstuff_delay)
+            if not wait_for_elfldr(args.target_ip, args.elfldr_port, timeout=10):
+                print("[-] elfldr not ready after kstuff")
+                return False
 
         print(f"[*] Pushing autoloader -> {args.target_ip}:{args.elfldr_port}")
         return push_payload(args.target_ip, args.elfldr_port, args.autoloader)

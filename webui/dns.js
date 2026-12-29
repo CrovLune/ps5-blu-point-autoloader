@@ -86,9 +86,13 @@
     const ruleDescs = {};
     const redirectIPs = {};
     function describe(key, value) {
+      if (key === 'redirects') {
+        const ip = redirectIPs[value] || '127.0.0.1';
+        const desc = ruleDescs[value];
+        return desc ? `→ ${ip} — ${desc}` : `→ ${ip}`;
+      }
       if (ruleDescs[value]) return ruleDescs[value];
       if (key === 'upstreams') return providerOf(value) || '';
-      if (key === 'redirects') return '→ ' + (redirectIPs[value] || '127.0.0.1');
       if (key === 'exceptions') {
         const parent = parentOf(value, active('blocked'));
         return parent ? `Overrides ${parent}` : 'No blocked parent in this list';

@@ -325,22 +325,31 @@ def _host_alive(target_ip):
         return False
 
 
-def _ps5_already_jailbroken(target_ip, elfldr_port):
-    """Check if the PS5 is already online and jailbroken (elfldr port open)."""
+def _ps5_state(target_ip, elfldr_port):
+    """Return 'offline', 'online', or 'jailbroken'."""
+    if not _host_alive(target_ip):
+        return 'offline'
     try:
         with socket.create_connection((target_ip, elfldr_port), timeout=2):
-            return True
+            return 'jailbroken'
     except OSError:
-        return False
+        return 'online'
 
 
-def _wait_for_ps5(target_ip):
-    """Wait for the PS5 to be reachable on the network before starting the exploit."""
-    print("[*] Idle — waiting for PS5...")
+def _wait_for_ps5(target_ip, elfldr_port):
+    """Wait for PS5 to be online and not yet jailbroken."""
+    last_state = None
     while True:
-        if _host_alive(target_ip):
-            print("[*] PS5 online — starting exploit")
-            return
+        state = _ps5_state(target_ip, elfldr_port)
+        if state != last_state:
+            if state == 'offline':
+                print("[*] PS5 offline — waiting...")
+            elif state == 'jailbroken':
+                print("[*] PS5 online (already jailbroken) — waiting for reboot...")
+            elif state == 'online':
+                print("[*] PS5 online — ready to exploit")
+                return
+            last_state = state
         time.sleep(3)
 
 
@@ -532,12 +541,7 @@ def main():
         attempt += 1
         args._config_error = False
         if args.loop and not args.skip_exploit:
-            if _ps5_already_jailbroken(args.target_ip, args.elfldr_port):
-                print("[*] PS5 is already jailbroken — waiting for reboot")
-                _wait_for_reboot(args.target_ip)
-                attempt = 0
-                continue
-            _wait_for_ps5(args.target_ip)
+            _wait_for_ps5(args.target_ip, args.elfldr_port)
         if attempt == 1:
             print("")
         if do_cycle(args, steps):

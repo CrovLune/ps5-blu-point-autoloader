@@ -227,6 +227,13 @@
         if (key === 'redirects') {
           const ipInput = form.querySelector('.redirect-ip');
           const ip = (ipInput && ipInput.value.trim()) || '127.0.0.1';
+          if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(ip) || ip.split('.').some(o => +o > 255)) {
+            note.textContent = `${ip} isn't a valid IPv4 address.`;
+            note.hidden = false;
+            if (ipInput) ipInput.setAttribute('aria-invalid', 'true');
+            if (ipInput) ipInput.focus();
+            return;
+          }
           const domain = parseDomain(input.value.trim());
           if (!domain) {
             note.textContent = `${input.value} isn't a valid domain.`;

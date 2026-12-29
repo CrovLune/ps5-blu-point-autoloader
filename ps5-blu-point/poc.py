@@ -469,7 +469,7 @@ def wait_msg(sock, types, timeout=30, ra_interval=0):
     vprint(f'  [WAIT] Listening for {type_names} (timeout={timeout}s'
            f'{f", RA every {ra_interval}s" if ra_interval else ""}'
            f'{", raw" if use_raw else ""})')
-    listen_socks = [_raw_recv_sock, sock] if use_raw else [sock]
+    listen_socks = [_raw_recv_sock] if use_raw else [sock]
     while time.time() < deadline:
         if next_ra and time.time() >= next_ra:
             vprint(f'  [WAIT] No {type_names} yet — re-sending RA')

@@ -4,6 +4,7 @@ ENV PYTHONUNBUFFERED=1
 
 WORKDIR /app
 COPY blu_autoload.py autoload.txt autoloader.elf webui.py ./
+COPY payloads/ ./payloads/
 COPY webui/ ./webui/
 COPY scripts/collect_logs.py ./scripts/collect_logs.py
 COPY ps5-blu-point/ ./ps5-blu-point/

@@ -376,14 +376,25 @@ def do_cycle(args, steps):
     if args.payload_delay:
         time.sleep(args.payload_delay)
 
-    # 3a) autoloader mode (default): push ONE file; the PS5 does the rest
+    # 3a) autoloader mode (default): push kstuff (if present) then autoloader.elf
     if not args.use_config:
         if not os.path.isfile(args.autoloader):
             print(f"[-] autoloader not found: {args.autoloader}")
             return False
+
+        # Push kstuff first if available — FPKG patches must be active before pldmgr
+        if args.kstuff and os.path.isfile(args.kstuff):
+            print(f"[*] Pushing kstuff -> {args.target_ip}:{args.elfldr_port}")
+            if not push_payload(args.target_ip, args.elfldr_port, args.kstuff):
+                return False
+            print("[*] Waiting for kstuff to initialize...")
+            time.sleep(args.kstuff_delay)
+            # Reconnect: elfldr accepts one payload per connection
+            if not wait_for_elfldr(args.target_ip, args.elfldr_port, timeout=10):
+                print("[-] elfldr not ready after kstuff")
+                return False
+
         print(f"[*] Pushing autoloader -> {args.target_ip}:{args.elfldr_port}")
-        print("    (on the PS5: no /data/ps5_autoloader/autoload.txt -> pldmgr -> "
-              "/data/pldmgr/autoload.txt)")
         return push_payload(args.target_ip, args.elfldr_port, args.autoloader)
 
     # 3b) host-side config mode: push payloads in configured order
@@ -479,6 +490,12 @@ def main():
                     default=int(env("ELFLDR_PORT", env("ELFDR_PORT", DEFAULT_ELFLDR_PORT))),
                     help="elfldr payload port (9021; NOT the 9020 exploit pivot) "
                          "[env: ELFLDR_PORT / ELFDR_PORT]")
+    ap.add_argument("--kstuff",
+                    default=env("KSTUFF", os.path.join(script_dir, "payloads", "kstuff-ng-p2k-1.06.3.elf")),
+                    help="kstuff ELF to push before autoloader [env: KSTUFF]")
+    ap.add_argument("--kstuff-delay", type=float,
+                    default=float(env("KSTUFF_DELAY", "3")),
+                    help="seconds to wait after kstuff before pushing autoloader [env: KSTUFF_DELAY]")
     ap.add_argument("--skip-exploit", action="store_true",
                     help="don't run exploit.py; only push payloads to an already-running elfldr")
     ap.add_argument("--wait-timeout", type=float, default=30.0,

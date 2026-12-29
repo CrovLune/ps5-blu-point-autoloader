@@ -299,49 +299,34 @@ def push_payload(host, port, path, retries=3, settle=0.25):
 # ──────────────────────────── orchestration ────────────────────────────
 
 def _wait_for_reboot(target_ip):
-    """After a successful exploit, wait for the PS5 to reboot before retrying.
-
-    Sending RAs to a freshly-exploited PS5 ties up its damaged DHCPv6 thread
-    and causes a minutes-long black screen. Instead, go silent and wait for
-    the PS5 to go offline (power cycle) then come back.
-    """
-    import subprocess as _sp
-    print("[*] Waiting for PS5 to reboot before next cycle (no RAs sent)...")
-    # First wait for it to go offline
+    """After a successful exploit, wait for the PS5 to reboot before retrying."""
+    print("[*] Waiting for PS5 to reboot (no RAs sent)...")
     while True:
-        try:
-            r = _sp.run(['ping', '-c', '1', '-W', '2', target_ip],
-                        capture_output=True, timeout=5)
-            if r.returncode != 0:
-                print("[*] PS5 went offline — waiting for it to come back...")
-                break
-        except Exception:
+        if not _host_alive(target_ip):
+            print("[*] PS5 went offline — waiting for it to come back...")
             break
         time.sleep(5)
-    # Then wait for it to come back
     while True:
-        try:
-            r = _sp.run(['ping', '-c', '1', '-W', '2', target_ip],
-                        capture_output=True, timeout=5)
-            if r.returncode == 0:
-                print("[*] PS5 is back online — starting next exploit cycle")
-                time.sleep(3)
-                return
-        except Exception:
-            pass
+        if _host_alive(target_ip):
+            print("[*] PS5 is back online — starting next exploit cycle")
+            time.sleep(3)
+            return
         time.sleep(3)
 
 
-def _ps5_already_jailbroken(target_ip, elfldr_port):
-    """Check if the PS5 is already online and jailbroken (elfldr port open)."""
+def _host_alive(target_ip):
+    """Check if a host is reachable via ping."""
     import subprocess as _sp
     try:
         r = _sp.run(['ping', '-c', '1', '-W', '2', target_ip],
                     capture_output=True, timeout=5)
-        if r.returncode != 0:
-            return False
+        return r.returncode == 0
     except Exception:
         return False
+
+
+def _ps5_already_jailbroken(target_ip, elfldr_port):
+    """Check if the PS5 is already online and jailbroken (elfldr port open)."""
     try:
         with socket.create_connection((target_ip, elfldr_port), timeout=2):
             return True
@@ -351,17 +336,11 @@ def _ps5_already_jailbroken(target_ip, elfldr_port):
 
 def _wait_for_ps5(target_ip):
     """Wait for the PS5 to be reachable on the network before starting the exploit."""
-    import subprocess as _sp
     print("[*] Idle — waiting for PS5...")
     while True:
-        try:
-            r = _sp.run(['ping', '-c', '1', '-W', '2', target_ip],
-                        capture_output=True, timeout=5)
-            if r.returncode == 0:
-                print("[*] PS5 online — starting exploit")
-                return
-        except Exception:
-            pass
+        if _host_alive(target_ip):
+            print("[*] PS5 online — starting exploit")
+            return
         time.sleep(3)
 
 

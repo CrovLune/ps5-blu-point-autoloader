@@ -361,6 +361,9 @@ summary { padding: 4px 0; cursor: pointer; }
 }
 .logs-panel .logs { flex: 1; min-height: 0; padding: 14px 20px; }
 .logs-panel .logs:focus-visible { outline-offset: -3px; }
+.log-ok { color: #2ecc71; }
+.log-good { color: #5cb8ff; }
+.log-err { color: #ff6b7a; }
 .logs-panel .logs:empty::before {
   content: "No log lines yet. Start the service to see output here.";
   color: var(--core-muted);

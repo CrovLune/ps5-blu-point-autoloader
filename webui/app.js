@@ -115,6 +115,13 @@
     }
   }
 
+  function logClass(line) {
+    if (line.includes('[✓') || line.includes('done:') || line.includes('sent')) return 'log-ok';
+    if (line.includes('[-]') || line.includes('[!]') || line.includes('FAILED')) return 'log-err';
+    if (line.includes('[+]')) return 'log-good';
+    return '';
+  }
+
   function appendLogs(entries) {
     if (!entries || !entries.length) return;
     const auto = $("auto-scroll").checked;
@@ -122,7 +129,11 @@
     for (const item of entries) {
       if (item.seq && item.seq <= lastSeq) continue;
       if (item.seq) lastSeq = item.seq;
-      logView.textContent += (logView.textContent ? "\n" : "") + item.line;
+      const span = document.createElement('span');
+      const cls = logClass(item.line);
+      if (cls) span.className = cls;
+      span.textContent = item.line + '\n';
+      logView.appendChild(span);
     }
     if (auto || atBottom) logView.scrollTop = logView.scrollHeight;
   }
@@ -131,7 +142,7 @@
     const src = new EventSource("/api/logs/stream");
     src.addEventListener("snapshot", (ev) => {
       const data = JSON.parse(ev.data);
-      logView.textContent = "";
+      logView.innerHTML = "";
       lastSeq = 0;
       appendLogs(data.logs || []);
       setStatus(data.status);

@@ -341,7 +341,7 @@ def _wait_for_ps5(target_ip, elfldr_port):
             if state == 'offline':
                 print("[*] PS5 offline — waiting...")
             elif state == 'jailbroken':
-                print("\033[32m[✓] PS5 online (already jailbroken) — waiting for reboot...\033[0m")
+                print("[✓ OK] PS5 online (already jailbroken) — waiting for reboot...")
             elif state == 'online':
                 print("[*] PS5 online — ready to exploit")
                 return

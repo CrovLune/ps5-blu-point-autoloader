@@ -229,7 +229,7 @@ class RelapseOrchestrator(RelapseStageMixin):
             print(f'\n[-] Exploit error: {e}')
             import traceback; traceback.print_exc()
             try:
-                self._send_chain(self.stage_done('CLEANUP', halt=True))
+                self._send_chain(self.stage_done('EXPLOIT FAILED', halt=True))
             except Exception:
                 pass
             return False

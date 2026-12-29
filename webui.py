@@ -329,9 +329,10 @@ def _dns_read():
         raw = open(DNS_CONFIG_PATH).read()
     except FileNotFoundError:
         raw = ""
-    upstreams, blocked, exceptions = [], [], []
+    upstreams, blocked, exceptions, redirects = [], [], [], []
     descs = {}
     seen_blocked = set()
+    seen_redirect = set()
     for line in raw.splitlines():
         line = line.strip()
         if not line or line.startswith("#"):
@@ -352,13 +353,21 @@ def _dns_read():
             parts = line.split("/")
             if len(parts) >= 3:
                 domain = parts[1]
-                if domain not in seen_blocked:
-                    seen_blocked.add(domain)
-                    blocked.append(domain)
-                    if desc:
-                        descs[domain] = desc
+                ip = parts[2]
+                if ip in ("0.0.0.0", "::"):
+                    if domain not in seen_blocked:
+                        seen_blocked.add(domain)
+                        blocked.append(domain)
+                        if desc:
+                            descs[domain] = desc
+                else:
+                    if domain not in seen_redirect:
+                        seen_redirect.add(domain)
+                        redirects.append({"domain": domain, "ip": ip})
+                        if desc:
+                            descs[domain] = desc
     return {
-        "structured": {"upstreams": upstreams, "blocked": blocked, "exceptions": exceptions},
+        "structured": {"upstreams": upstreams, "blocked": blocked, "exceptions": exceptions, "redirects": redirects},
         "descriptions": descs,
         "raw": raw,
     }
@@ -379,6 +388,7 @@ def _dns_write(payload):
     upstreams = cfg.get("upstreams", ["1.1.1.1", "8.8.8.8"])
     blocked = cfg.get("blocked", [])
     exceptions = cfg.get("exceptions", [])
+    redirects = cfg.get("redirects", [])
 
     lines = ["# PS5 DNS blocking rules (replaces nanoDNS)", "port=53", "no-resolv", "no-daemon", "log-facility=-", ""]
     for u in upstreams:
@@ -393,6 +403,18 @@ def _dns_write(payload):
         comment = f" # {desc}" if desc else ""
         lines.append(f"address=/{d}/0.0.0.0{comment}")
         lines.append(f"address=/{d}/::")
+    if redirects:
+        lines.append("")
+        lines.append("# Redirects (domain → custom IP)")
+        for r in redirects:
+            if isinstance(r, dict):
+                domain = r.get("domain", "")
+                ip = r.get("ip", "127.0.0.1")
+            else:
+                domain, ip = r, "127.0.0.1"
+            desc = descs.get(domain, "")
+            comment = f" # {desc}" if desc else ""
+            lines.append(f"address=/{domain}/{ip}{comment}")
     lines.append("")
     lines.append("# Exceptions (forwarded normally)")
     upstream = upstreams[0] if upstreams else "1.1.1.1"

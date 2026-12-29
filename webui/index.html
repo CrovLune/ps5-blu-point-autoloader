@@ -136,6 +136,18 @@
               <ul></ul>
             </section>
 
+            <section class="rules" data-list="redirects" aria-labelledby="h-redirects">
+              <h2 id="h-redirects">Redirects <span class="count"></span></h2>
+              <p class="muted">Resolve to a custom IP instead of blocking. Used for local services (e.g. game bridge).</p>
+              <form class="add add-redirect">
+                <input aria-label="Domain to redirect" placeholder="gs2.ww.prod.dl.playstation.net" autocapitalize="none" autocomplete="off" spellcheck="false" style="flex:2">
+                <input aria-label="Target IP" placeholder="127.0.0.1" autocomplete="off" spellcheck="false" style="flex:1" class="redirect-ip">
+                <button>Redirect</button>
+              </form>
+              <p class="add-note" role="status" hidden></p>
+              <ul></ul>
+            </section>
+
             <section class="rules" data-list="upstreams" aria-labelledby="h-upstreams">
               <h2 id="h-upstreams">Upstream servers <span class="count"></span></h2>
               <p class="muted">Answer every query that isn’t blocked.</p>

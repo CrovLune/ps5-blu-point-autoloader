@@ -38,10 +38,11 @@
     const EMPTY = {
       blocked: 'No domains are blocked.',
       exceptions: 'No exceptions.',
+      redirects: 'No redirects.',
       upstreams: 'No upstream servers. Add one so other queries can resolve.',
     };
     const FILTER_FROM = 8;
-    const lists = { blocked: [], exceptions: [], upstreams: [] };
+    const lists = { blocked: [], exceptions: [], redirects: [], upstreams: [] };
     let savedRaw = '';
     let view = 'rules';
     let busy = false;
@@ -83,9 +84,11 @@
 
     /* What a rule does in relation to the other rules */
     const ruleDescs = {};
+    const redirectIPs = {};
     function describe(key, value) {
       if (ruleDescs[value]) return ruleDescs[value];
       if (key === 'upstreams') return providerOf(value) || '';
+      if (key === 'redirects') return '→ ' + (redirectIPs[value] || '127.0.0.1');
       if (key === 'exceptions') {
         const parent = parentOf(value, active('blocked'));
         return parent ? `Overrides ${parent}` : 'No blocked parent in this list';
@@ -199,23 +202,43 @@
       const note = section.querySelector('.add-note');
       const clear = () => { note.hidden = true; input.removeAttribute('aria-invalid'); };
       input.addEventListener('input', clear);
-      form.addEventListener('submit', (e) => {
+      form.addEventListener(‘submit’, (e) => {
         e.preventDefault();
         clear();
         if (busy) return;
         if (!input.value.trim()) { input.focus(); return; }
+        // For redirects, also capture the IP input
+        if (key === ‘redirects’) {
+          const ipInput = form.querySelector(‘.redirect-ip’);
+          const ip = (ipInput && ipInput.value.trim()) || ‘127.0.0.1’;
+          const domain = parseDomain(input.value.trim());
+          if (!domain) {
+            note.textContent = `${input.value} isn’t a valid domain.`;
+            note.hidden = false;
+            input.setAttribute(‘aria-invalid’, ‘true’);
+          } else {
+            redirectIPs[domain] = ip;
+            lists[key].unshift({ value: domain, state: ‘added’ });
+            input.value = ‘’;
+            if (ipInput) ipInput.value = ‘’;
+            $(‘dns-filter’).value = ‘’;
+            render();
+          }
+          input.focus();
+          return;
+        }
         const { added, repeated, invalid } = add(key, input.value);
         const problems = [];
         if (invalid.length) {
-          problems.push(`${invalid.join(', ')} isn’t a valid ${key === 'upstreams' ? 'IP address' : 'domain'}.`);
-          input.setAttribute('aria-invalid', 'true');
+          problems.push(`${invalid.join(‘, ‘)} isn’t a valid ${key === ‘upstreams’ ? ‘IP address’ : ‘domain’}.`);
+          input.setAttribute(‘aria-invalid’, ‘true’);
         }
-        if (repeated.length) problems.push(`${repeated.join(', ')} is already in this list.`);
-        note.textContent = problems.join(' ');
+        if (repeated.length) problems.push(`${repeated.join(‘, ‘)} is already in this list.`);
+        note.textContent = problems.join(‘ ‘);
         note.hidden = !problems.length;
-        input.value = invalid.join(' ');
-        if (added.length) $('dns-filter').value = '';
-        if ($('dns-preset').form === form) $('dns-preset').value = '';
+        input.value = invalid.join(‘ ‘);
+        if (added.length) $(‘dns-filter’).value = ‘’;
+        if ($(‘dns-preset’).form === form) $(‘dns-preset’).value = ‘’;
         render();
         input.focus();
       });
@@ -268,7 +291,17 @@
       const descs = (data && data.descriptions) || {};
       Object.assign(ruleDescs, descs);
       for (const key of Object.keys(lists)) {
-        lists[key] = (structured[key] || []).map((value) => ({ value, state: 'saved' }));
+        const items = structured[key] || [];
+        if (key === 'redirects') {
+          lists[key] = items.map((r) => {
+            const domain = typeof r === 'object' ? r.domain : r;
+            const ip = typeof r === 'object' ? r.ip : '127.0.0.1';
+            redirectIPs[domain] = ip;
+            return { value: domain, state: 'saved' };
+          });
+        } else {
+          lists[key] = items.map((value) => ({ value, state: 'saved' }));
+        }
       }
       const area = $('dns-raw-text');
       area.value = (data && data.raw) || '';
@@ -303,7 +336,12 @@
     $('dns-save').addEventListener('click', async () => {
       const payload = view === 'raw'
         ? { mode: 'raw', raw: $('dns-raw-text').value }
-        : { mode: 'structured', structured: { upstreams: active('upstreams'), blocked: active('blocked'), exceptions: active('exceptions') }, descriptions: ruleDescs };
+        : { mode: 'structured', structured: {
+            upstreams: active('upstreams'),
+            blocked: active('blocked'),
+            exceptions: active('exceptions'),
+            redirects: active('redirects').map((d) => ({ domain: d, ip: redirectIPs[d] || '127.0.0.1' })),
+          }, descriptions: ruleDescs };
       lock(true);
       renderFoot('Saving…');
       try {

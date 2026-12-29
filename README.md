@@ -2,7 +2,18 @@
 
 Boot-to-jailbreak autoloader for PlayStation 5 using the **DHCPv6 blu-point pre-auth RCE → Relapse → elfldr** chain. No Y2JB, no Store tile, no manual "Test Internet Connection".
 
-A Docker container waits for the PS5's DHCPv6 Solicit, runs the full exploit chain (ASLR bypass → GOT leak → TCP pivot → KASLR leak → Relapse kernel exploit → elfldr), and pushes `autoloader.elf`, which loads the payload list from `/data/pldmgr/autoload.txt`.
+A Docker container detects when the PS5 boots, runs the full exploit chain (ASLR bypass → GOT leak → TCP pivot → KASLR leak → Relapse kernel exploit → elfldr), pushes **kstuff-ng** (FPKG patches) followed by `autoloader.elf` (payload manager), giving you a fully ready-to-play console from cold boot.
+
+### Fork additions
+
+This fork adds:
+- **AF_PACKET raw socket** — bypasses Linux firewalls that silently drop DHCPv6 Solicits
+- **DNS blocking** — bundled dnsmasq replaces nanoDNS (blocks telemetry, updates, CRL)
+- **Redesigned Web UI** — config editor, DNS rules (blacklist/whitelist), live logs
+- **PS5 state detection** — offline / online / jailbroken; no wasted exploit attempts
+- **Post-exploit silence** — no RAs after success, clean boot to home screen
+- **Bundled kstuff-ng-p2k** — FPKG patches pushed before autoloader for a full chain
+- **Quiet mode** — `--quiet` / `DEBUG=0` for clean logs
 
 > **Authorized consoles only.** This is security research / homebrew tooling for hardware you own or are explicitly allowed to test. See [SECURITY.md](SECURITY.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
@@ -234,6 +245,8 @@ The GitHub Actions workflow runs compile checks, the unit tests and the 56-versi
 | `autoload.txt` | Example host-side payload list for `--use-config` |
 | `scripts/collect_logs.py` | Anonymized diagnostic report collector for bug reports |
 | `ps5-blu-point/` | Core exploit: driver, firmware offsets, ROP chains, KASLR, Relapse stages, tools |
+| `payloads/kstuff-ng-p2k-*.elf` | Bundled kstuff-ng FPKG patches ([Pharaoh2k/kstuff-ng-p2k](https://github.com/Pharaoh2k/kstuff-ng-p2k)), pushed before autoloader |
+| `dns/dnsmasq.conf` | DNS blocking rules (replaces nanoDNS) — telemetry, updates, CRL blocked |
 | `ps5-blu-point/offsets.py` | 57 firmware offset sets (56 full kernel-chain versions + 14.00 SCENET-only) |
 | `ps5-blu-point/tools/` | `verify.py` (NID/byte/chain/emulator tiers), `replay_chain.py`, `verify_offsets.py` |
 | `tests/` | Unit tests for firmware tables, log redaction, and the optional Web UI |
@@ -249,5 +262,8 @@ This autoloader wraps and builds on the work of others:
 - **ELF loader / payload delivery:** [ps5-payload-dev/elfldr](https://github.com/ps5-payload-dev/elfldr) (GPL-3.0).
 - **Autoloader projects:** [itsPLK/ps5-unified-autoloader](https://github.com/itsPLK/ps5-unified-autoloader) (source of `autoloader.elf`, GPL-3.0) and [itsPLK/ps5-y2jb-autoloader](https://github.com/itsPLK/ps5-y2jb-autoloader) (autoload/`autoload.txt` workflow and format inspiration, GPL-3.0).
 - **Configuration hardening ideas:** [NotUncleBob](https://github.com/NotUncleBob) (MergeConflict) via [PR #2](https://github.com/Darkatek7/ps5-blu-point-autoloader/pull/2): env-driven defaults, `PS5_MAC` link-local derivation, config-error exit code.
+- **kstuff-ng (FPKG patches):** [EchoStretch/kstuff-ng](https://github.com/EchoStretch/kstuff-ng) by EchoStretch, based on sleirsgoevy's original kstuff. This fork bundles [Pharaoh2k/kstuff-ng-p2k](https://github.com/Pharaoh2k/kstuff-ng-p2k) (GPL-3.0).
+- **nanoDNS (DNS blocking rules):** [drakmor/nanoDNS](https://github.com/drakmor/nanoDNS) by drakmor — the dnsmasq rules in this fork replicate nanoDNS's blocking behavior.
+- **Upstream autoloader:** [Darkatek7/ps5-blu-point-autoloader](https://github.com/Darkatek7/ps5-blu-point-autoloader) by Darkatek7.
 
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for provenance, third-party components and their licenses. No warranty is provided and use is at your own risk. This repository does not redistribute Sony firmware binaries.

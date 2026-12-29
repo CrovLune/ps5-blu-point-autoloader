@@ -202,26 +202,26 @@
       const note = section.querySelector('.add-note');
       const clear = () => { note.hidden = true; input.removeAttribute('aria-invalid'); };
       input.addEventListener('input', clear);
-      form.addEventListener(‘submit’, (e) => {
+      form.addEventListener('submit', (e) => {
         e.preventDefault();
         clear();
         if (busy) return;
         if (!input.value.trim()) { input.focus(); return; }
         // For redirects, also capture the IP input
-        if (key === ‘redirects’) {
-          const ipInput = form.querySelector(‘.redirect-ip’);
-          const ip = (ipInput && ipInput.value.trim()) || ‘127.0.0.1’;
+        if (key === 'redirects') {
+          const ipInput = form.querySelector('.redirect-ip');
+          const ip = (ipInput && ipInput.value.trim()) || '127.0.0.1';
           const domain = parseDomain(input.value.trim());
           if (!domain) {
-            note.textContent = `${input.value} isn’t a valid domain.`;
+            note.textContent = `${input.value} isn't a valid domain.`;
             note.hidden = false;
-            input.setAttribute(‘aria-invalid’, ‘true’);
+            input.setAttribute('aria-invalid', 'true');
           } else {
             redirectIPs[domain] = ip;
-            lists[key].unshift({ value: domain, state: ‘added’ });
-            input.value = ‘’;
-            if (ipInput) ipInput.value = ‘’;
-            $(‘dns-filter’).value = ‘’;
+            lists[key].unshift({ value: domain, state: 'added' });
+            input.value = '';
+            if (ipInput) ipInput.value = '';
+            $('dns-filter').value = '';
             render();
           }
           input.focus();
@@ -230,15 +230,15 @@
         const { added, repeated, invalid } = add(key, input.value);
         const problems = [];
         if (invalid.length) {
-          problems.push(`${invalid.join(‘, ‘)} isn’t a valid ${key === ‘upstreams’ ? ‘IP address’ : ‘domain’}.`);
-          input.setAttribute(‘aria-invalid’, ‘true’);
+          problems.push(`${invalid.join(', ')} isn't a valid ${key === 'upstreams' ? 'IP address' : 'domain'}.`);
+          input.setAttribute('aria-invalid', 'true');
         }
-        if (repeated.length) problems.push(`${repeated.join(‘, ‘)} is already in this list.`);
-        note.textContent = problems.join(‘ ‘);
+        if (repeated.length) problems.push(`${repeated.join(', ')} is already in this list.`);
+        note.textContent = problems.join(' ');
         note.hidden = !problems.length;
-        input.value = invalid.join(‘ ‘);
-        if (added.length) $(‘dns-filter’).value = ‘’;
-        if ($(‘dns-preset’).form === form) $(‘dns-preset’).value = ‘’;
+        input.value = invalid.join(' ');
+        if (added.length) $('dns-filter').value = '';
+        if ($('dns-preset').form === form) $('dns-preset').value = '';
         render();
         input.focus();
       });
@@ -315,7 +315,7 @@
       try {
         accept(await request());
       } catch (err) {
-        $('dns-load').textContent = `Couldn’t load the DNS rules: ${err.message}.`;
+        $('dns-load').textContent = `Couldn't load the DNS rules: ${err.message}.`;
         $('dns-retry').hidden = false;
         return;
       }
@@ -348,7 +348,7 @@
         await request({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
       } catch (err) {
         lock(false);
-        renderFoot(`Couldn’t save: ${err.message}. Your changes are still here.`, true);
+        renderFoot(`Couldn't save: ${err.message}. Your changes are still here.`, true);
         return;
       }
       /* Saved. Reload so both views show what the server wrote. */
@@ -359,7 +359,7 @@
         renderFoot(view === 'raw' ? 'Raw config saved.' : 'DNS rules saved.');
       } catch {
         lock(false);
-        renderFoot('Saved, but the updated rules couldn’t be loaded. Reload the page before editing again.', true);
+        renderFoot("Saved, but the updated rules couldn't be loaded. Reload the page before editing again.", true);
       }
     });
 

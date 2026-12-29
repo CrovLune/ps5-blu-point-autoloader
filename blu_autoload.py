@@ -382,19 +382,17 @@ def do_cycle(args, steps):
             print(f"[-] autoloader not found: {args.autoloader}")
             return False
 
-        # Push kstuff first if available — FPKG patches must be active before pldmgr
+        # Push autoloader first, then kstuff
+        print(f"[*] Pushing autoloader -> {args.target_ip}:{args.elfldr_port}")
+        if not push_payload(args.target_ip, args.elfldr_port, args.autoloader):
+            return False
+
         if args.kstuff and os.path.isfile(args.kstuff):
             print(f"[*] Pushing kstuff -> {args.target_ip}:{args.elfldr_port}")
             if not push_payload(args.target_ip, args.elfldr_port, args.kstuff):
                 return False
-            print(f"[*] Waiting {args.kstuff_delay:.0f}s for kstuff to initialize...")
-            time.sleep(args.kstuff_delay)
-            if not wait_for_elfldr(args.target_ip, args.elfldr_port, timeout=10):
-                print("[-] elfldr not ready after kstuff")
-                return False
 
-        print(f"[*] Pushing autoloader -> {args.target_ip}:{args.elfldr_port}")
-        return push_payload(args.target_ip, args.elfldr_port, args.autoloader)
+        return True
 
     # 3b) host-side config mode: push payloads in configured order
     ok = True
@@ -571,8 +569,13 @@ def main():
         if not (args.loop or attempt <= args.retries):
             print("\n[-] cycle failed")
             return EXIT_TRANSIENT
-        print(f"[*] retrying in {args.retry_delay:.0f}s ...")
-        time.sleep(args.retry_delay)
+        if args.loop:
+            print("[!] Exploit failed — PS5 kernel state is corrupted, waiting for reboot...")
+            _wait_for_reboot(args.target_ip)
+            attempt = 0
+        else:
+            print(f"[*] retrying in {args.retry_delay:.0f}s ...")
+            time.sleep(args.retry_delay)
 
 
 if __name__ == "__main__":

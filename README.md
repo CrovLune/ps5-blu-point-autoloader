@@ -29,13 +29,14 @@ This fork adds:
 
 - **Static/offline:** all 56 versions pass `python3 ps5-blu-point/tools/verify.py -t chain` (pivot size, KASLR size, GOT target, Relapse bootstrap and stage-chain structure; **392 checks**).
 - **Emulator:** 13.00 passes the Unicorn replay (`6/6`) when the 13.00 firmware dumps are supplied locally.
-- **Real hardware end-to-end:** 13.00 is the verified configuration in this Docker setup. Other versions have complete offset tables and pass offline checks, but are **not yet hardware-verified with this autoloader wrapper**.
+- **Real hardware end-to-end:** 13.00 and 13.60 are verified configurations in this Docker setup. Other versions have complete offset tables and pass offline checks, but are **not yet hardware-verified with this autoloader wrapper**.
 
 ### Hardware-verified firmware reports
 
 | Firmware | Result |
 |---|---|
 | `13.00` | Verified end-to-end (jailbreak + autoloader) with this Docker setup |
+| `13.60` | Verified end-to-end (jailbreak + kstuff + autoloader) with this fork |
 
 If you test another firmware in `2.00–13.60`, please submit the result with the [firmware-support.yml](https://github.com/Darkatek7/ps5-blu-point-autoloader/issues/new?template=firmware-support.yml) issue template and attach a report from `scripts/collect_logs.py`.
 
@@ -46,7 +47,7 @@ Firmware dumps (Sony SPRX binaries) are **not included** in this repository; sup
 - Docker + Compose v2 on Linux with host networking (raw sockets are required; the container runs `privileged: true`)
 - PS5 and Docker host on the **same Layer-2 network segment** (same switch/VLAN or direct Ethernet)
 - DHCPv6 **disabled on your router/UniFi** so the container's rogue DHCPv6 server is the only responder
-- PS5 firmware in the supported range (`2.00–13.60`, tested with `13.00`)
+- PS5 firmware in the supported range (`2.00–13.60`, tested with `13.00` and `13.60`)
 - For the default mode: a pldmgr setup on the PS5 (`/data/pldmgr/autoload.txt`), or use `--use-config` to push ELF files from the host instead
 
 > **No router or hotspot needed.** Any Linux host (Raspberry Pi, mini-PC, NAS, or bridged Linux VM) on the same LAN / Layer-2 segment works, as long as DHCPv6 is disabled on the main router.
@@ -91,7 +92,7 @@ After success: elfldr listens on `9021`, ftpsrv on `2121`, and IPv4 stays alive.
 |---|---|---|
 | `IFACE` | `eth0` | Linux interface facing the PS5 |
 | `TARGET_IP` | `10.77.0.2` | PS5 IPv4 address (DHCPv4 or static) |
-| `FIRMWARE` | `13.00` | PS5 firmware version, e.g. `12.70`, `13.20`, `13.60` |
+| `FIRMWARE` | `13.00` | PS5 firmware version, e.g. `12.70`, `13.20`, `13.60` (this fork tested on `13.60`) |
 | `PS5_LL` | empty | Optional PS5 IPv6 link-local address filter (useful on busy LANs) |
 | `PS5_MAC` | empty | Optional PS5 MAC address; derives the link-local via EUI-64 if `PS5_LL` is empty |
 | `PAYLOAD` | `relapse` | Exploit payload name |

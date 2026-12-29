@@ -70,7 +70,7 @@
     $("target-ip").value = cfg.TARGET_IP || "";
     $("payload").value = cfg.PAYLOAD || "relapse";
     $("ps5-mac").value = cfg.PS5_MAC || "";
-    $("ps5-ll").value = cfg.PS5_LL || "";
+    $("ps5-ll").value = cfg.PS5_LL || meta.derived_ps5_ll || "";
     $("retry-delay").value = cfg.RETRY_DELAY || "";
     $("kaslr-settle").value = cfg.KASLR_SETTLE_US || "";
     $("payload-delay").value = cfg.PAYLOAD_DELAY || "";
@@ -259,22 +259,76 @@
     } catch (_) {}
   }
 
+  function getDomain(entry) {
+    return typeof entry === "object" ? entry.domain : entry;
+  }
+  function getDesc(entry) {
+    return typeof entry === "object" ? (entry.desc || "") : "";
+  }
+
   function renderDNS() {
-    for (const key of ["blocked", "exceptions", "upstreams"]) {
-      const ul = $(key === "blocked" ? "dns-blocked" : key === "exceptions" ? "dns-exceptions" : "dns-upstreams");
+    for (const key of ["blocked", "exceptions"]) {
+      const ul = $(key === "blocked" ? "dns-blocked" : "dns-exceptions");
       if (!ul) continue;
       ul.innerHTML = "";
-      for (const [i, v] of (dnsData[key] || []).entries()) {
+      const opposite = key === "blocked" ? "exceptions" : "blocked";
+      const moveLabel = key === "blocked" ? "→ Allow" : "→ Block";
+      for (const [i, entry] of (dnsData[key] || []).entries()) {
+        const li = document.createElement("li");
+        const info = document.createElement("span");
+        info.style.flex = "1";
+        const domain = document.createElement("strong");
+        domain.textContent = getDomain(entry);
+        info.appendChild(domain);
+        const desc = getDesc(entry);
+        if (desc) {
+          const sub = document.createElement("small");
+          sub.textContent = " — " + desc;
+          sub.style.color = "var(--muted)";
+          info.appendChild(sub);
+        }
+        const actions = document.createElement("span");
+        actions.style.display = "flex";
+        actions.style.gap = "8px";
+        actions.style.alignItems = "center";
+        const mv = document.createElement("span");
+        mv.className = "rm";
+        mv.textContent = moveLabel;
+        mv.style.color = key === "blocked" ? "var(--accent, #2468d6)" : "var(--bad, #e5385a)";
+        mv.addEventListener("click", () => {
+          const item = dnsData[key].splice(i, 1)[0];
+          if (!dnsData[opposite]) dnsData[opposite] = [];
+          dnsData[opposite].push(item);
+          renderDNS();
+        });
+        const rm = document.createElement("span");
+        rm.className = "rm";
+        rm.innerHTML = "✕";
+        rm.title = "Delete";
+        rm.addEventListener("click", () => { dnsData[key].splice(i, 1); renderDNS(); });
+        actions.appendChild(mv);
+        actions.appendChild(rm);
+        li.appendChild(info);
+        li.appendChild(actions);
+        ul.appendChild(li);
+      }
+    }
+    // Upstreams (simpler, no move)
+    const ulUp = $("dns-upstreams");
+    if (ulUp) {
+      ulUp.innerHTML = "";
+      for (const [i, v] of (dnsData.upstreams || []).entries()) {
         const li = document.createElement("li");
         const span = document.createElement("span");
         span.textContent = v;
         const rm = document.createElement("span");
         rm.className = "rm";
-        rm.textContent = "remove";
-        rm.addEventListener("click", () => { dnsData[key].splice(i, 1); renderDNS(); });
+        rm.innerHTML = "✕";
+        rm.title = "Delete";
+        rm.addEventListener("click", () => { dnsData.upstreams.splice(i, 1); renderDNS(); });
         li.appendChild(span);
         li.appendChild(rm);
-        ul.appendChild(li);
+        ulUp.appendChild(li);
       }
     }
     const bc = $("blocked-count");
@@ -295,7 +349,11 @@
     const v = input.value.trim();
     if (!v) return;
     if (!dnsData[key]) dnsData[key] = [];
-    dnsData[key].push(v);
+    if (key === "upstreams") {
+      dnsData[key].push(v);
+    } else {
+      dnsData[key].push({ domain: v, desc: "" });
+    }
     input.value = "";
     renderDNS();
   }

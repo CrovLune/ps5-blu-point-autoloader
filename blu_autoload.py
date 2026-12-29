@@ -229,9 +229,22 @@ def run_exploit(exploit_py, iface, target_ip, firmware, verbose,
         cmd += ["--kaslr-settle-us", str(kaslr_settle_us)]
     if verbose:
         cmd.append("-v")
-    print(f"[*] Exploit: {' '.join(cmd)}")
     try:
-        return subprocess.run(cmd).returncode
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                 bufsize=1, universal_newlines=True)
+        for line in proc.stdout:
+            line = line.rstrip()
+            if not line:
+                continue
+            # Only show important status lines
+            if any(k in line for k in ('[+]', '[-]', '[!]', '***',
+                                        'RELAPSE:', 'Exploit time:',
+                                        'kernel_base', 'DONE',
+                                        'Solicit from', 'confirmed',
+                                        'sent', 'CONNECTED', 'WRITABLE')):
+                print(line)
+        proc.wait()
+        return proc.returncode
     except FileNotFoundError:
         print(f"[!] exploit.py not found at: {exploit_py} (use --exploit-path)")
         return EXIT_CONFIG
@@ -319,6 +332,22 @@ def _wait_for_reboot(target_ip):
         time.sleep(3)
 
 
+def _wait_for_ps5(target_ip):
+    """Wait for the PS5 to be reachable on the network before starting the exploit."""
+    import subprocess as _sp
+    print("[*] Idle — waiting for PS5...")
+    while True:
+        try:
+            r = _sp.run(['ping', '-c', '1', '-W', '2', target_ip],
+                        capture_output=True, timeout=5)
+            if r.returncode == 0:
+                print("[*] PS5 online — starting exploit")
+                return
+        except Exception:
+            pass
+        time.sleep(3)
+
+
 def do_cycle(args, steps):
     """One full exploit -> wait -> push cycle. Returns True on success."""
     # 1) kernel exploit (unless elfldr is already up)
@@ -338,16 +367,12 @@ def do_cycle(args, steps):
         print("[*] --skip-exploit: assuming elfldr is already running")
 
     # 2) wait for elfldr to accept connections on 9021
-    print(f"[*] Waiting for elfldr on {args.target_ip}:{args.elfldr_port} "
-          f"(up to {args.wait_timeout:.0f}s) ...")
     if not wait_for_elfldr(args.target_ip, args.elfldr_port, timeout=args.wait_timeout):
         print("[-] elfldr did not come up. Is the exploit finished and the PS5 reachable?")
         return False
     print("[+] elfldr is accepting connections")
 
     if args.payload_delay:
-        print(f"[*] Waiting {args.payload_delay:g}s before payload handoff "
-              "(kernel memory settle)")
         time.sleep(args.payload_delay)
 
     # 3a) autoloader mode (default): push ONE file; the PS5 does the rest
@@ -510,7 +535,10 @@ def main():
     while True:
         attempt += 1
         args._config_error = False
-        print(f"\n=== cycle {attempt} ===")
+        if args.loop and not args.skip_exploit:
+            _wait_for_ps5(args.target_ip)
+        if attempt == 1:
+            print("")
         if do_cycle(args, steps):
             print("\n*** done: all payloads pushed ***")
             if args.loop:

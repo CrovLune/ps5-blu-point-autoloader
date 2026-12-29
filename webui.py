@@ -314,22 +314,29 @@ def _dns_read():
     except FileNotFoundError:
         raw = ""
     upstreams, blocked, exceptions = [], [], []
+    seen_blocked = set()
     for line in raw.splitlines():
         line = line.strip()
         if not line or line.startswith("#"):
             continue
+        # Extract inline comment as description
+        desc = ""
+        if " # " in line:
+            line, desc = line.split(" # ", 1)
+            line = line.strip()
         if line.startswith("server=/"):
             parts = line.split("/")
             if len(parts) >= 2:
-                exceptions.append(parts[1])
+                exceptions.append({"domain": parts[1], "desc": desc})
         elif line.startswith("server="):
             upstreams.append(line.split("=", 1)[1])
         elif line.startswith("address=/"):
             parts = line.split("/")
             if len(parts) >= 3:
                 domain = parts[1]
-                if domain not in blocked:
-                    blocked.append(domain)
+                if domain not in seen_blocked:
+                    seen_blocked.add(domain)
+                    blocked.append({"domain": domain, "desc": desc})
     return {
         "structured": {"upstreams": upstreams, "blocked": blocked, "exceptions": exceptions},
         "raw": raw,
@@ -351,19 +358,29 @@ def _dns_write(payload):
     blocked = cfg.get("blocked", [])
     exceptions = cfg.get("exceptions", [])
 
-    lines = ["# DNS blocking rules for PS5 (replaces nanoDNS)", "port=53", "no-resolv", "no-daemon", "log-facility=-", ""]
+    lines = ["# PS5 DNS blocking rules (replaces nanoDNS)", "port=53", "no-resolv", "no-daemon", "log-facility=-", ""]
     for u in upstreams:
         lines.append(f"server={u}")
     lines.append("")
-    lines.append("# Exceptions")
-    upstream = upstreams[0] if upstreams else "1.1.1.1"
-    for e in exceptions:
-        lines.append(f"server=/{e}/{upstream}")
-    lines.append("")
     lines.append("# Blocked domains")
-    for d in blocked:
-        lines.append(f"address=/{d}/0.0.0.0")
+    for entry in blocked:
+        if isinstance(entry, dict):
+            d, desc = entry.get("domain", ""), entry.get("desc", "")
+        else:
+            d, desc = entry, ""
+        comment = f" # {desc}" if desc else ""
+        lines.append(f"address=/{d}/0.0.0.0{comment}")
         lines.append(f"address=/{d}/::")
+    lines.append("")
+    lines.append("# Exceptions (forwarded normally)")
+    upstream = upstreams[0] if upstreams else "1.1.1.1"
+    for entry in exceptions:
+        if isinstance(entry, dict):
+            e, desc = entry.get("domain", ""), entry.get("desc", "")
+        else:
+            e, desc = entry, ""
+        comment = f" # {desc}" if desc else ""
+        lines.append(f"server=/{e}/{upstream}{comment}")
     lines.append("")
     lines.append("cache-size=1000")
 

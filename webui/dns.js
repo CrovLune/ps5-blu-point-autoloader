@@ -101,8 +101,8 @@
       return parent ? `Already covered by ${parent}` : '';
     }
 
-    function moveEntry(fromKey, entry) {
-      const toKey = fromKey === 'blocked' ? 'exceptions' : 'blocked';
+    function moveEntry(fromKey, entry, toKey) {
+      if (!toKey) toKey = fromKey === 'blocked' ? 'exceptions' : 'blocked';
       const idx = lists[fromKey].indexOf(entry);
       if (idx >= 0) lists[fromKey].splice(idx, 1);
       const existing = lists[toKey].find((e) => e.value === entry.value);
@@ -130,13 +130,25 @@
           li.append(text);
           if (entry.state === 'added') li.append(el('span', 'new', 'New'));
           const actions = el('span', 'rule-actions');
-          /* Move button (blocked ↔ exceptions only) */
           if (key !== 'upstreams' && !removed) {
-            const moveBtn = el('button', 'quiet move');
-            moveBtn.type = 'button';
-            moveBtn.textContent = key === 'blocked' ? '→ Allow' : '→ Block';
-            moveBtn.addEventListener('click', () => moveEntry(key, entry));
-            actions.append(moveBtn);
+            if (key === 'redirects') {
+              const allowBtn = el('button', 'quiet move');
+              allowBtn.type = 'button';
+              allowBtn.textContent = '→ Allow';
+              allowBtn.addEventListener('click', () => moveEntry(key, entry, 'exceptions'));
+              actions.append(allowBtn);
+              const blockBtn = el('button', 'quiet move');
+              blockBtn.type = 'button';
+              blockBtn.textContent = '→ Block';
+              blockBtn.addEventListener('click', () => moveEntry(key, entry, 'blocked'));
+              actions.append(blockBtn);
+            } else {
+              const moveBtn = el('button', 'quiet move');
+              moveBtn.type = 'button';
+              moveBtn.textContent = key === 'blocked' ? '→ Allow' : '→ Block';
+              moveBtn.addEventListener('click', () => moveEntry(key, entry));
+              actions.append(moveBtn);
+            }
           }
           /* Remove / Undo button */
           const rmBtn = el('button', 'quiet');

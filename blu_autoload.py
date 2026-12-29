@@ -229,6 +229,8 @@ def run_exploit(exploit_py, iface, target_ip, firmware, verbose,
         cmd += ["--kaslr-settle-us", str(kaslr_settle_us)]
     if verbose:
         cmd.append("-v")
+    else:
+        cmd.append("-q")
     try:
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                  bufsize=1, universal_newlines=True)
@@ -236,13 +238,7 @@ def run_exploit(exploit_py, iface, target_ip, firmware, verbose,
             line = line.rstrip()
             if not line:
                 continue
-            # Only show important status lines
-            if any(k in line for k in ('[+]', '[-]', '[!]', '***',
-                                        'RELAPSE:', 'Exploit time:',
-                                        'kernel_base', 'DONE',
-                                        'Solicit from', 'confirmed',
-                                        'sent', 'CONNECTED', 'WRITABLE')):
-                print(line)
+            print(line)
         proc.wait()
         return proc.returncode
     except FileNotFoundError:
@@ -345,7 +341,7 @@ def _wait_for_ps5(target_ip, elfldr_port):
             if state == 'offline':
                 print("[*] PS5 offline — waiting...")
             elif state == 'jailbroken':
-                print("[*] PS5 online (already jailbroken) — waiting for reboot...")
+                print("\033[32m[✓] PS5 online (already jailbroken) — waiting for reboot...\033[0m")
             elif state == 'online':
                 print("[*] PS5 online — ready to exploit")
                 return
@@ -496,7 +492,9 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="print the plan, touch nothing")
     ap.add_argument("--list-firmware", action="store_true",
                     help="list firmware versions with offsets and exit")
-    ap.add_argument("-v", "--verbose", action="store_true", help="verbose exploit output")
+    ap.add_argument("-v", "--verbose", action="store_true",
+                    default=env("DEBUG", "").lower() in ("1", "true", "yes"),
+                    help="verbose exploit output [env: DEBUG]")
     args = ap.parse_args()
 
     if args.list_firmware:

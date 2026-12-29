@@ -295,7 +295,9 @@
     }
 
     /* What a rule does in relation to the other rules */
+    const ruleDescs = {};
     function describe(key, value) {
+      if (ruleDescs[value]) return ruleDescs[value];
       if (key === 'upstreams') return providerOf(value) || '';
       if (key === 'exceptions') {
         const parent = parentOf(value, active('blocked'));
@@ -453,12 +455,14 @@
 
     function accept(data) {
       const structured = (data && data.structured) || {};
+      const descs = (data && data.descriptions) || {};
+      Object.assign(ruleDescs, descs);
       for (const key of Object.keys(lists)) {
         lists[key] = (structured[key] || []).map((value) => ({ value, state: 'saved' }));
       }
       const area = $('dns-raw-text');
       area.value = (data && data.raw) || '';
-      savedRaw = area.value; /* read back: textareas normalise line endings */
+      savedRaw = area.value;
     }
 
     async function load() {

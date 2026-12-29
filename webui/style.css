@@ -321,6 +321,9 @@ summary { padding: 4px 0; cursor: pointer; }
 .rule-note { color: var(--muted); font-size: 0.8125rem; }
 .removed .rule-value { color: var(--muted); }
 .new { color: var(--good); font-size: 0.8125rem; font-weight: 600; }
+.rule-actions { display: flex; gap: 2px; align-items: center; flex-shrink: 0; }
+.rule-actions .move { font-size: 0.8125rem; color: var(--accent); white-space: nowrap; }
+.rule-actions .move:hover { color: var(--accent-hover); }
 .rules li button { min-height: 32px; margin-right: -10px; padding: 4px 10px; font-size: 0.875rem; }
 
 .pane-body:has(#dns-raw:not([hidden])) { display: flex; flex-direction: column; }

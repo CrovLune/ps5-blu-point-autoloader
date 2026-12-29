@@ -243,8 +243,4 @@
   setInterval(() => {
     api("/api/status").then(setStatus).catch(() => {});
   }, 4000);
-
-  // ── DNS descriptions (from API, used by inline HTML script) ──
-  window._dnsDescs = {};
-
 })();

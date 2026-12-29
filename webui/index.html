@@ -307,6 +307,16 @@
       return parent ? `Already covered by ${parent}` : '';
     }
 
+    function moveEntry(fromKey, entry) {
+      const toKey = fromKey === 'blocked' ? 'exceptions' : 'blocked';
+      const idx = lists[fromKey].indexOf(entry);
+      if (idx >= 0) lists[fromKey].splice(idx, 1);
+      const existing = lists[toKey].find((e) => e.value === entry.value);
+      if (existing) { existing.state = existing.state === 'removed' ? 'saved' : existing.state; }
+      else { lists[toKey].unshift({ value: entry.value, state: 'added' }); }
+      render();
+    }
+
     function render() {
       const query = $('dns-filter').value.trim().toLowerCase();
       $('dns-filter').hidden = !query && lists.blocked.length + lists.exceptions.length <= FILTER_FROM;
@@ -325,11 +335,24 @@
           if (note) text.append(el('span', 'rule-note', note));
           li.append(text);
           if (entry.state === 'added') li.append(el('span', 'new', 'New'));
-          const button = el('button', 'quiet', removed ? 'Undo' : 'Remove');
-          button.type = 'button';
-          button.setAttribute('aria-label', `${removed ? 'Keep' : 'Remove'} ${entry.value}`);
-          button.addEventListener('click', () => toggle(key, entry));
-          li.append(button);
+          const actions = el('span', 'rule-actions');
+          /* Move button (blocked ↔ exceptions only) */
+          if (key !== 'upstreams' && !removed) {
+            const moveBtn = el('button', 'quiet move');
+            moveBtn.type = 'button';
+            moveBtn.textContent = key === 'blocked' ? '→ Allow' : '→ Block';
+            moveBtn.addEventListener('click', () => moveEntry(key, entry));
+            actions.append(moveBtn);
+          }
+          /* Remove / Undo button */
+          const rmBtn = el('button', 'quiet');
+          rmBtn.type = 'button';
+          rmBtn.innerHTML = removed ? 'Undo' : '✕';
+          rmBtn.title = removed ? 'Keep this rule' : 'Remove';
+          rmBtn.setAttribute('aria-label', `${removed ? 'Keep' : 'Remove'} ${entry.value}`);
+          rmBtn.addEventListener('click', () => toggle(key, entry));
+          actions.append(rmBtn);
+          li.append(actions);
           return li;
         }));
         if (!shown.length) ul.append(el('li', 'empty', lists[key].length ? 'No matches.' : EMPTY[key]));
@@ -493,7 +516,7 @@
     $('dns-save').addEventListener('click', async () => {
       const payload = view === 'raw'
         ? { mode: 'raw', raw: $('dns-raw-text').value }
-        : { mode: 'structured', structured: { upstreams: active('upstreams'), blocked: active('blocked'), exceptions: active('exceptions') } };
+        : { mode: 'structured', structured: { upstreams: active('upstreams'), blocked: active('blocked'), exceptions: active('exceptions') }, descriptions: ruleDescs };
       lock(true);
       renderFoot('Saving…');
       try {

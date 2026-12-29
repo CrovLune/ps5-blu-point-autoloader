@@ -285,6 +285,40 @@ def push_payload(host, port, path, retries=3, settle=0.25):
 
 # ──────────────────────────── orchestration ────────────────────────────
 
+def _wait_for_reboot(target_ip):
+    """After a successful exploit, wait for the PS5 to reboot before retrying.
+
+    Sending RAs to a freshly-exploited PS5 ties up its damaged DHCPv6 thread
+    and causes a minutes-long black screen. Instead, go silent and wait for
+    the PS5 to go offline (power cycle) then come back.
+    """
+    import subprocess as _sp
+    print("[*] Waiting for PS5 to reboot before next cycle (no RAs sent)...")
+    # First wait for it to go offline
+    while True:
+        try:
+            r = _sp.run(['ping', '-c', '1', '-W', '2', target_ip],
+                        capture_output=True, timeout=5)
+            if r.returncode != 0:
+                print("[*] PS5 went offline — waiting for it to come back...")
+                break
+        except Exception:
+            break
+        time.sleep(5)
+    # Then wait for it to come back
+    while True:
+        try:
+            r = _sp.run(['ping', '-c', '1', '-W', '2', target_ip],
+                        capture_output=True, timeout=5)
+            if r.returncode == 0:
+                print("[*] PS5 is back online — starting next exploit cycle")
+                time.sleep(3)
+                return
+        except Exception:
+            pass
+        time.sleep(3)
+
+
 def do_cycle(args, steps):
     """One full exploit -> wait -> push cycle. Returns True on success."""
     # 1) kernel exploit (unless elfldr is already up)
@@ -479,6 +513,10 @@ def main():
         print(f"\n=== cycle {attempt} ===")
         if do_cycle(args, steps):
             print("\n*** done: all payloads pushed ***")
+            if args.loop:
+                _wait_for_reboot(args.target_ip)
+                attempt = 0
+                continue
             return EXIT_OK
         if getattr(args, "_config_error", False):
             print("\n[-] configuration error: fix the settings and restart")

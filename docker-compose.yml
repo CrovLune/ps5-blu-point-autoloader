@@ -28,6 +28,7 @@ services:
       DATA_DIR: "${DATA_DIR:-/data}"
     volumes:
       - ./ps5-blu-point:/app/ps5-blu-point:ro
+      - ./dns:/dns
       - ps5-autoload-data:/data
     logging:
       driver: json-file

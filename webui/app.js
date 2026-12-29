@@ -243,4 +243,130 @@
   setInterval(() => {
     api("/api/status").then(setStatus).catch(() => {});
   }, 4000);
+
+  // ── DNS rules ──────────────────────────────────────────────────
+  let dnsData = { blocked: [], exceptions: [], upstreams: [] };
+  let dnsRaw = "";
+  let dnsOriginal = "";
+
+  async function loadDNS() {
+    try {
+      const d = await api("/api/dns/config");
+      dnsData = d.structured || { blocked: [], exceptions: [], upstreams: [] };
+      dnsRaw = d.raw || "";
+      dnsOriginal = JSON.stringify(dnsData);
+      renderDNS();
+    } catch (_) {}
+  }
+
+  function renderDNS() {
+    for (const key of ["blocked", "exceptions", "upstreams"]) {
+      const ul = $(key === "blocked" ? "dns-blocked" : key === "exceptions" ? "dns-exceptions" : "dns-upstreams");
+      if (!ul) continue;
+      ul.innerHTML = "";
+      for (const [i, v] of (dnsData[key] || []).entries()) {
+        const li = document.createElement("li");
+        const span = document.createElement("span");
+        span.textContent = v;
+        const rm = document.createElement("span");
+        rm.className = "rm";
+        rm.textContent = "remove";
+        rm.addEventListener("click", () => { dnsData[key].splice(i, 1); renderDNS(); });
+        li.appendChild(span);
+        li.appendChild(rm);
+        ul.appendChild(li);
+      }
+    }
+    const bc = $("blocked-count");
+    if (bc) bc.textContent = "(" + (dnsData.blocked || []).length + ")";
+    const ec = $("exc-count");
+    if (ec) ec.textContent = "(" + (dnsData.exceptions || []).length + ")";
+    const foot = $("dns-foot");
+    if (foot) {
+      const dirty = JSON.stringify(dnsData) !== dnsOriginal;
+      foot.textContent = dirty ? "You have unsaved changes." : "No unsaved changes.";
+    }
+  }
+
+  function dnsAdd(key) {
+    const ids = { blocked: "dns-new-block", exceptions: "dns-new-exc", upstreams: "dns-new-upstream" };
+    const input = $(ids[key]);
+    if (!input) return;
+    const v = input.value.trim();
+    if (!v) return;
+    if (!dnsData[key]) dnsData[key] = [];
+    dnsData[key].push(v);
+    input.value = "";
+    renderDNS();
+  }
+
+  // Wire up DNS add buttons
+  for (const [key, btnId] of [["blocked","dns-btn-block"],["exceptions","dns-btn-allow"],["upstreams","dns-btn-upstream"]]) {
+    const btn = $(btnId);
+    if (btn) btn.addEventListener("click", () => dnsAdd(key));
+  }
+
+  // DNS preset
+  const preset = $("dns-preset");
+  if (preset) {
+    preset.addEventListener("change", () => {
+      if (preset.value) {
+        const inp = $("dns-new-upstream");
+        if (inp) inp.value = preset.value;
+        preset.value = "";
+      }
+    });
+  }
+
+  // DNS view toggle
+  function setDnsView(view) {
+    const sr = $("dns-structured");
+    const rr = $("dns-raw");
+    const bs = $("dns-view-rules");
+    const br = $("dns-view-raw");
+    if (sr) sr.style.display = view === "rules" ? "block" : "none";
+    if (rr) rr.style.display = view === "raw" ? "block" : "none";
+    if (bs) bs.classList.toggle("active", view === "rules");
+    if (br) br.classList.toggle("active", view === "raw");
+    if (view === "raw") {
+      const ta = $("dns-raw-text");
+      if (ta) ta.value = dnsRaw;
+    }
+  }
+  const vr = $("dns-view-rules");
+  if (vr) vr.addEventListener("click", () => setDnsView("rules"));
+  const vw = $("dns-view-raw");
+  if (vw) vw.addEventListener("click", () => setDnsView("raw"));
+
+  // DNS save
+  const dnsBtn = $("dns-save");
+  if (dnsBtn) dnsBtn.addEventListener("click", async () => {
+    const rawEl = $("dns-raw");
+    const isRaw = rawEl && rawEl.style.display !== "none";
+    let body;
+    if (isRaw) {
+      body = { mode: "raw", raw: $("dns-raw-text").value };
+    } else {
+      body = { mode: "structured", structured: dnsData };
+    }
+    await api("/api/dns/config", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    loadDNS();
+  });
+
+  const dnsDiscard = $("dns-discard");
+  if (dnsDiscard) dnsDiscard.addEventListener("click", () => {
+    dnsData = JSON.parse(dnsOriginal);
+    renderDNS();
+  });
+
+  // Load DNS on tab switch
+  const dnsTab = $("tab-dns");
+  if (dnsTab) dnsTab.addEventListener("click", loadDNS);
+
+  // Initial DNS load
+  loadDNS();
 })();

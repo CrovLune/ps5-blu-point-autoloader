@@ -9,117 +9,125 @@
 </head>
 <body>
   <header class="top">
-    <div>
-      <h1>PS5 blu-point autoloader</h1>
-      <p class="muted">Optional LAN control panel for the Docker daemon</p>
-    </div>
-    <div class="status-wrap">
+    <h1>PS5 blu-point autoloader</h1>
+    <div class="status-wrap" role="status">
       <span id="status-badge" class="badge stopped">stopped</span>
       <span id="status-detail" class="muted"></span>
     </div>
+    <div class="actions">
+      <button type="button" id="btn-start" class="primary">Start</button>
+      <button type="button" id="btn-stop">Stop</button>
+      <button type="button" id="btn-restart">Restart</button>
+    </div>
   </header>
 
-  <p class="security">
-    This Web UI has no authentication. Keep it on a trusted LAN and do not expose port 9055 to the internet.
-  </p>
-
   <main class="layout">
-    <section class="panel">
-      <h2>Configuration</h2>
+    <section class="panel" aria-label="Configuration">
       <form id="config-form" autocomplete="off">
-        <label>
-          Interface (IFACE)
-          <select id="iface" name="IFACE"></select>
-        </label>
-        <label>
-          PS5 IPv4 (TARGET_IP)
-          <input id="target-ip" name="TARGET_IP" required>
-        </label>
-        <label>
-          Firmware (FIRMWARE)
-          <select id="firmware" name="FIRMWARE"></select>
-        </label>
-        <label>
-          Payload (PAYLOAD)
-          <input id="payload" name="PAYLOAD" value="relapse">
-        </label>
-        <label>
-          PS5 MAC (PS5_MAC)
-          <input id="ps5-mac" name="PS5_MAC" placeholder="aa:bb:cc:dd:ee:ff">
-        </label>
-        <p id="ll-preview" class="preview muted">Link-local preview: —</p>
-        <label>
-          PS5 link-local override (PS5_LL)
-          <input id="ps5-ll" name="PS5_LL" placeholder="optional, overrides MAC derivation">
-        </label>
-        <div class="grid-2">
+        <fieldset>
+          <legend>Console</legend>
           <label>
-            Retry delay s (RETRY_DELAY)
+            <span class="name">IPv4 address <code>TARGET_IP</code></span>
+            <input id="target-ip" name="TARGET_IP" required>
+          </label>
+          <label>
+            <span class="name">Firmware <code>FIRMWARE</code></span>
+            <select id="firmware" name="FIRMWARE"></select>
+          </label>
+          <label>
+            <span class="name">MAC address <code>PS5_MAC</code></span>
+            <input id="ps5-mac" name="PS5_MAC" placeholder="aa:bb:cc:dd:ee:ff">
+          </label>
+          <label>
+            <span class="name">Link-local override <code>PS5_LL</code></span>
+            <input id="ps5-ll" name="PS5_LL" placeholder="Optional, replaces the MAC-derived address">
+          </label>
+          <p id="ll-preview" class="preview muted">Link-local preview: —</p>
+        </fieldset>
+
+        <fieldset>
+          <legend>Autoloader</legend>
+          <label>
+            <span class="name">Network interface <code>IFACE</code></span>
+            <select id="iface" name="IFACE"></select>
+          </label>
+          <label>
+            <span class="name">Payload <code>PAYLOAD</code></span>
+            <input id="payload" name="PAYLOAD" value="relapse">
+          </label>
+          <label class="check">
+            <input id="auto-start" name="AUTO_START" type="checkbox">
+            <span class="name">Start when the container boots <code>AUTO_START</code></span>
+          </label>
+        </fieldset>
+
+        <details>
+          <summary>Timing and port</summary>
+          <div class="grid-2">
+          <label>
+            <span class="name">Retry delay (s) <code>RETRY_DELAY</code></span>
             <input id="retry-delay" name="RETRY_DELAY" inputmode="decimal">
           </label>
           <label>
-            elfldr port (ELFLDR_PORT)
-            <input id="elfldr-port" name="ELFLDR_PORT" inputmode="numeric">
+            <span class="name">Payload delay (s) <code>PAYLOAD_DELAY</code></span>
+            <input id="payload-delay" name="PAYLOAD_DELAY" inputmode="decimal">
           </label>
           <label>
-            KASLR settle µs (KASLR_SETTLE_US)
+            <span class="name">KASLR settle (µs) <code>KASLR_SETTLE_US</code></span>
             <input id="kaslr-settle" name="KASLR_SETTLE_US" inputmode="numeric">
           </label>
           <label>
-            Payload delay s (PAYLOAD_DELAY)
-            <input id="payload-delay" name="PAYLOAD_DELAY" inputmode="decimal">
+            <span class="name">elfldr port <code>ELFLDR_PORT</code></span>
+            <input id="elfldr-port" name="ELFLDR_PORT" inputmode="numeric">
           </label>
-        </div>
-        <label class="check">
-          <input id="auto-start" name="AUTO_START" type="checkbox">
-          Auto-start daemon on container boot (AUTO_START)
-        </label>
-        <p id="form-errors" class="errors" hidden></p>
+          </div>
+        </details>
+
+        <p id="form-errors" class="errors" role="alert" hidden></p>
         <div class="actions">
+          <button type="button" id="btn-save-restart" class="primary">Save &amp; restart</button>
           <button type="button" id="btn-save">Save</button>
-          <button type="button" id="btn-start" class="primary">Start</button>
-          <button type="button" id="btn-stop">Stop</button>
-          <button type="button" id="btn-restart">Restart</button>
-          <button type="button" id="btn-save-restart" class="primary">Save &amp; Restart</button>
-          <button type="button" id="btn-dry-run">Dry-run</button>
-          <button type="button" id="btn-diag">Diagnostic report</button>
+          <button type="button" id="btn-dry-run">Dry run</button>
         </div>
       </form>
     </section>
 
-    <section class="panel logs-panel">
+    <section class="panel logs-panel" aria-labelledby="logs-title">
       <div class="logs-head">
-        <h2>Live logs</h2>
-        <div class="actions compact">
+        <h2 id="logs-title">Live logs</h2>
+        <div class="actions">
           <label class="check inline">
             <input id="auto-scroll" type="checkbox" checked>
             Auto-scroll
           </label>
           <button type="button" id="btn-clear-logs">Clear</button>
+          <button type="button" id="btn-diag">Diagnostic report</button>
         </div>
       </div>
-      <pre id="log-view" class="logs" aria-live="polite"></pre>
+      <pre id="log-view" class="logs" aria-live="polite" tabindex="0" aria-labelledby="logs-title"></pre>
     </section>
   </main>
 
-  <dialog id="diag-dialog">
+  <p class="security">This page has no login. Keep it on a trusted LAN and do not expose port 9055 to the internet.</p>
+
+  <dialog id="diag-dialog" aria-label="Anonymized diagnostic report">
     <form method="dialog" class="diag-box">
       <div class="logs-head">
         <h2>Anonymized diagnostic report</h2>
-        <div class="actions compact">
+        <div class="actions">
           <button type="button" id="btn-copy-diag">Copy</button>
           <button value="close">Close</button>
         </div>
       </div>
       <p class="muted">IPs, MACs and obvious secrets are replaced with placeholders. Review before posting publicly.</p>
-      <textarea id="diag-text" readonly></textarea>
+      <textarea id="diag-text" aria-label="Report text" readonly></textarea>
     </form>
   </dialog>
 
-  <dialog id="dry-dialog">
+  <dialog id="dry-dialog" aria-label="Dry-run output">
     <form method="dialog" class="diag-box">
       <div class="logs-head">
-        <h2>Dry-run output</h2>
+        <h2>Dry run output</h2>
         <button value="close">Close</button>
       </div>
       <pre id="dry-text" class="logs"></pre>

@@ -169,7 +169,7 @@ body:has(.badge.running, .badge.starting, .badge.retrying) #btn-start:not(:hover
 /* Layout */
 .layout {
   display: grid;
-  grid-template-columns: 432px minmax(0, 1fr);
+  grid-template-columns: minmax(432px, 1fr) minmax(0, 1fr);
   min-height: 0;
 }
 .settings {

@@ -306,6 +306,22 @@ def validate_config(cfg: dict, *, require_iface_exists: bool = True) -> list[str
 
 
 DNS_CONFIG_PATH = os.environ.get("DNS_CONFIG_PATH", "/dns/dnsmasq.conf")
+DNS_CONTAINER = os.environ.get("DNS_CONTAINER", "ps5-dns")
+
+
+def _dns_reload():
+    """Signal dnsmasq to reload its config via Docker API socket."""
+    import http.client
+    try:
+        conn = http.client.HTTPConnection("localhost")
+        conn.sock = __import__("socket").socket(__import__("socket").AF_UNIX, __import__("socket").SOCK_STREAM)
+        conn.sock.connect("/var/run/docker.sock")
+        conn.request("POST", f"/containers/{DNS_CONTAINER}/kill?signal=HUP")
+        resp = conn.getresponse()
+        resp.read()
+        conn.close()
+    except Exception:
+        pass
 
 
 def _dns_read():
@@ -356,6 +372,7 @@ def _dns_write(payload):
         with open(tmp, "w") as f:
             f.write(raw)
         os.rename(tmp, DNS_CONFIG_PATH)
+        _dns_reload()
         return {"ok": True}
 
     cfg = payload.get("structured", {})
@@ -392,6 +409,7 @@ def _dns_write(payload):
     with open(tmp, "w") as f:
         f.write("\n".join(lines) + "\n")
     os.rename(tmp, DNS_CONFIG_PATH)
+    _dns_reload()
     return {"ok": True}
 
 

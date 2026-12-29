@@ -332,6 +332,23 @@ def _wait_for_reboot(target_ip):
         time.sleep(3)
 
 
+def _ps5_already_jailbroken(target_ip, elfldr_port):
+    """Check if the PS5 is already online and jailbroken (elfldr port open)."""
+    import subprocess as _sp
+    try:
+        r = _sp.run(['ping', '-c', '1', '-W', '2', target_ip],
+                    capture_output=True, timeout=5)
+        if r.returncode != 0:
+            return False
+    except Exception:
+        return False
+    try:
+        with socket.create_connection((target_ip, elfldr_port), timeout=2):
+            return True
+    except OSError:
+        return False
+
+
 def _wait_for_ps5(target_ip):
     """Wait for the PS5 to be reachable on the network before starting the exploit."""
     import subprocess as _sp
@@ -536,6 +553,11 @@ def main():
         attempt += 1
         args._config_error = False
         if args.loop and not args.skip_exploit:
+            if _ps5_already_jailbroken(args.target_ip, args.elfldr_port):
+                print("[*] PS5 is already jailbroken — waiting for reboot")
+                _wait_for_reboot(args.target_ip)
+                attempt = 0
+                continue
             _wait_for_ps5(args.target_ip)
         if attempt == 1:
             print("")

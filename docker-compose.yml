@@ -30,6 +30,7 @@ services:
       - ./ps5-blu-point:/app/ps5-blu-point:ro
       - ./dns:/dns
       - ps5-autoload-data:/data
+      - /var/run/docker.sock:/var/run/docker.sock:ro
     logging:
       driver: json-file
       options:

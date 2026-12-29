@@ -214,7 +214,7 @@ def run_exploit(exploit_py, iface, target_ip, firmware, verbose,
         print(f"[!] exploit.py not found at: {exploit_py} (use --exploit-path)")
         return EXIT_CONFIG
     cmd = [
-        sys.executable, exploit_py,
+        sys.executable, "-u", exploit_py,
         "--iface", iface,
         "--target-ip", target_ip,
         "--firmware", firmware,

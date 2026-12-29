@@ -50,7 +50,8 @@ services:
     ports:
       - "${DNS_LISTEN:?Set DNS_LISTEN to your host LAN IP in .env}:53:53/udp"
     volumes:
-      - ./dns/dnsmasq.conf:/etc/dnsmasq.conf:ro
+      - ./dns:/etc/dnsmasq:ro
+    command: ["--conf-file=/etc/dnsmasq/dnsmasq.conf"]
     logging:
       driver: json-file
       options:

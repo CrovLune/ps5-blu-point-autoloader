@@ -122,6 +122,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 :focus-visible { outline: 2px solid #4a8cff; outline-offset: 2px; }
 
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.profile-actions { display: flex; align-items: center; gap: 4px; margin-right: auto; }
+.profile-actions select { padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-2); color: var(--fg); font-size: 0.85rem; }
+.profile-actions .danger { color: #e55; }
 .push { margin-left: auto; }
 
 /* Header */

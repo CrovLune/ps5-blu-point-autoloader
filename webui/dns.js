@@ -388,6 +388,71 @@
       renderFoot('Changes discarded.');
     });
 
+    /* ── Profiles ── */
+    async function loadProfiles() {
+      try {
+        const res = await fetch('/api/dns/profiles');
+        const data = await res.json();
+        const sel = $('dns-profile-select');
+        const current = sel.value;
+        sel.replaceChildren(new Option('— Profiles —', ''));
+        for (const name of (data.profiles || [])) {
+          sel.append(new Option(name, name));
+        }
+        if (current) sel.value = current;
+      } catch { /* ignore */ }
+    }
+
+    $('dns-profile-save').addEventListener('click', async () => {
+      const name = prompt('Profile name:');
+      if (!name || !name.trim()) return;
+      try {
+        const res = await fetch('/api/dns/profiles/save', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: name.trim() }),
+        });
+        const data = await res.json();
+        if (!data.ok) { renderFoot(data.error, true); return; }
+        await loadProfiles();
+        $('dns-profile-select').value = data.name;
+        renderFoot(`Profile "${data.name}" saved.`);
+      } catch (err) { renderFoot(`Save failed: ${err.message}`, true); }
+    });
+
+    $('dns-profile-load').addEventListener('click', async () => {
+      const name = $('dns-profile-select').value;
+      if (!name) { renderFoot('Select a profile first.', true); return; }
+      if (isDirty() && !confirm('You have unsaved changes. Load profile anyway?')) return;
+      lock(true);
+      renderFoot(`Loading profile "${name}"…`);
+      try {
+        const res = await fetch('/api/dns/profiles/load', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name }),
+        });
+        const data = await res.json();
+        if (!data.ok) { lock(false); renderFoot(data.error, true); return; }
+        accept(await request());
+        lock(false);
+        render();
+        renderFoot(`Profile "${name}" loaded and applied.`);
+      } catch (err) { lock(false); renderFoot(`Load failed: ${err.message}`, true); }
+    });
+
+    $('dns-profile-delete').addEventListener('click', async () => {
+      const name = $('dns-profile-select').value;
+      if (!name) { renderFoot('Select a profile first.', true); return; }
+      if (!confirm(`Delete profile "${name}"?`)) return;
+      try {
+        await fetch('/api/dns/profiles/delete', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name }),
+        });
+        await loadProfiles();
+        renderFoot(`Profile "${name}" deleted.`);
+      } catch (err) { renderFoot(`Delete failed: ${err.message}`, true); }
+    });
+
     window.addEventListener('beforeunload', (e) => { if (isDirty()) e.preventDefault(); });
-    load();
+    load().then(loadProfiles);
   })();

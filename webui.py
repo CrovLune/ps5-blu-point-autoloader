@@ -307,6 +307,7 @@ def validate_config(cfg: dict, *, require_iface_exists: bool = True) -> list[str
 
 DNS_CONFIG_PATH = os.environ.get("DNS_CONFIG_PATH", "/dns/dnsmasq.conf")
 DNS_CONTAINER = os.environ.get("DNS_CONTAINER", "ps5-dns")
+DNS_PROFILES_DIR = os.path.join(os.path.dirname(DNS_CONFIG_PATH), "profiles")
 
 
 def _dns_reload():
@@ -432,6 +433,52 @@ def _dns_write(payload):
         f.write("\n".join(lines) + "\n")
     os.rename(tmp, DNS_CONFIG_PATH)
     _dns_reload()
+    return {"ok": True}
+
+
+def _dns_profiles_list():
+    os.makedirs(DNS_PROFILES_DIR, exist_ok=True)
+    profiles = []
+    for f in sorted(os.listdir(DNS_PROFILES_DIR)):
+        if f.endswith(".conf"):
+            name = f[:-5]
+            profiles.append(name)
+    return profiles
+
+
+def _dns_profile_save(name):
+    os.makedirs(DNS_PROFILES_DIR, exist_ok=True)
+    name = re.sub(r'[^a-zA-Z0-9_-]', '', name)
+    if not name:
+        return {"ok": False, "error": "invalid profile name"}
+    try:
+        raw = open(DNS_CONFIG_PATH).read()
+    except FileNotFoundError:
+        return {"ok": False, "error": "no DNS config to save"}
+    with open(os.path.join(DNS_PROFILES_DIR, f"{name}.conf"), "w") as f:
+        f.write(raw)
+    return {"ok": True, "name": name}
+
+
+def _dns_profile_load(name):
+    name = re.sub(r'[^a-zA-Z0-9_-]', '', name)
+    path = os.path.join(DNS_PROFILES_DIR, f"{name}.conf")
+    if not os.path.isfile(path):
+        return {"ok": False, "error": f"profile '{name}' not found"}
+    raw = open(path).read()
+    tmp = DNS_CONFIG_PATH + ".tmp"
+    with open(tmp, "w") as f:
+        f.write(raw)
+    os.rename(tmp, DNS_CONFIG_PATH)
+    _dns_reload()
+    return {"ok": True, "name": name}
+
+
+def _dns_profile_delete(name):
+    name = re.sub(r'[^a-zA-Z0-9_-]', '', name)
+    path = os.path.join(DNS_PROFILES_DIR, f"{name}.conf")
+    if os.path.isfile(path):
+        os.remove(path)
     return {"ok": True}
 
 
@@ -931,6 +978,9 @@ class WebUIApp:
                 if path == "/api/dns/config":
                     self._json(200, _dns_read())
                     return
+                if path == "/api/dns/profiles":
+                    self._json(200, {"profiles": _dns_profiles_list()})
+                    return
                 if path.startswith("/api/"):
                     self._json(404, {"error": "not found"})
                     return
@@ -1000,6 +1050,27 @@ class WebUIApp:
                 if path == "/api/dns/config":
                     result = _dns_write(payload)
                     self._json(200, result)
+                    return
+                if path == "/api/dns/profiles/save":
+                    name = payload.get("name", "").strip()
+                    if not name:
+                        self._json(400, {"ok": False, "error": "name required"})
+                        return
+                    self._json(200, _dns_profile_save(name))
+                    return
+                if path == "/api/dns/profiles/load":
+                    name = payload.get("name", "").strip()
+                    if not name:
+                        self._json(400, {"ok": False, "error": "name required"})
+                        return
+                    self._json(200, _dns_profile_load(name))
+                    return
+                if path == "/api/dns/profiles/delete":
+                    name = payload.get("name", "").strip()
+                    if not name:
+                        self._json(400, {"ok": False, "error": "name required"})
+                        return
+                    self._json(200, _dns_profile_delete(name))
                     return
                 if path == "/api/diagnostics":
                     try:

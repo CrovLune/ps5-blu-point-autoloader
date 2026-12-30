@@ -170,6 +170,12 @@
         <div class="pane-foot" id="dns-foot" hidden>
           <p id="dns-message" class="foot-note" role="status"></p>
           <div class="actions">
+            <div class="profile-actions">
+              <select id="dns-profile-select"><option value="">— Profiles —</option></select>
+              <button type="button" id="dns-profile-load" class="quiet" title="Load profile">Load</button>
+              <button type="button" id="dns-profile-save" class="quiet" title="Save as profile">Save as…</button>
+              <button type="button" id="dns-profile-delete" class="quiet danger" title="Delete profile">Delete</button>
+            </div>
             <button type="button" id="dns-save" class="primary" disabled>Save DNS rules</button>
             <button type="button" id="dns-discard" class="quiet" hidden>Discard changes</button>
           </div>

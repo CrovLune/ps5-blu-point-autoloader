@@ -43,6 +43,7 @@ CONFIG_KEYS = (
     "PAYLOAD_DELAY",
     "ELFLDR_PORT",
     "AUTO_START",
+    "KSTUFF_ENABLED",
 )
 
 DEFAULTS = {
@@ -57,6 +58,7 @@ DEFAULTS = {
     "PAYLOAD_DELAY": str(blu_autoload.DEFAULT_PAYLOAD_DELAY),
     "ELFLDR_PORT": str(blu_autoload.DEFAULT_ELFLDR_PORT),
     "AUTO_START": "0",
+    "KSTUFF_ENABLED": "1",
 }
 
 TRUTHY = {"1", "true", "yes", "on"}
@@ -148,7 +150,7 @@ def normalize_config(raw: dict | None) -> dict:
             if key in raw and raw[key] is not None:
                 cfg[key] = raw[key]
     for key in CONFIG_KEYS:
-        if key == "AUTO_START":
+        if key in ("AUTO_START", "KSTUFF_ENABLED"):
             cfg[key] = "1" if is_truthy(cfg[key]) else "0"
         else:
             cfg[key] = "" if cfg[key] is None else str(cfg[key]).strip()
@@ -635,7 +637,7 @@ class Supervisor:
         env = os.environ.copy()
         env["PYTHONUNBUFFERED"] = "1"
         for key in CONFIG_KEYS:
-            if key == "AUTO_START":
+            if key in ("AUTO_START",):
                 continue
             env[key] = str(cfg.get(key, ""))
         return env

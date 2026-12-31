@@ -59,6 +59,7 @@
       PAYLOAD_DELAY: $("payload-delay").value.trim(),
       ELFLDR_PORT: $("elfldr-port").value.trim(),
       AUTO_START: $("auto-start").checked ? "1" : "0",
+      KSTUFF_ENABLED: $("kstuff-enabled").checked ? "1" : "0",
     };
   }
 
@@ -76,6 +77,7 @@
     $("payload-delay").value = cfg.PAYLOAD_DELAY || "";
     $("elfldr-port").value = cfg.ELFLDR_PORT || "";
     $("auto-start").checked = cfg.AUTO_START === "1" || cfg.AUTO_START === true;
+    $("kstuff-enabled").checked = cfg.KSTUFF_ENABLED !== "0" && cfg.KSTUFF_ENABLED !== false;
     filling = false;
     updatePreview();
     setStatus(meta.status);

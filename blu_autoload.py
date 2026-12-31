@@ -387,7 +387,8 @@ def do_cycle(args, steps):
         if not push_payload(args.target_ip, args.elfldr_port, args.autoloader):
             return False
 
-        if args.kstuff and os.path.isfile(args.kstuff):
+        kstuff_enabled = env("KSTUFF_ENABLED", "1").lower() in ("1", "true", "yes")
+        if kstuff_enabled and args.kstuff and os.path.isfile(args.kstuff):
             print(f"[*] Pushing kstuff -> {args.target_ip}:{args.elfldr_port}")
             if not push_payload(args.target_ip, args.elfldr_port, args.kstuff):
                 return False

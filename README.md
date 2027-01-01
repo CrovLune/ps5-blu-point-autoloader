@@ -1,8 +1,12 @@
 # PS5 blu-point autoloader
 
-Boot-to-jailbreak autoloader for PlayStation 5 using the **DHCPv6 blu-point pre-auth RCE → Relapse → elfldr** chain. No Y2JB, no Store tile, no manual "Test Internet Connection".
+Boot-to-jailbreak autoloader for PlayStation 5 using the **DHCPv6 blu-point pre-auth RCE** chain. No Y2JB, no Store tile, no manual "Test Internet Connection".
 
-A Docker container detects when the PS5 boots, runs the full exploit chain (ASLR bypass → GOT leak → TCP pivot → KASLR leak → Relapse kernel exploit → elfldr), pushes **kstuff-ng** (FPKG patches) followed by `autoloader.elf` (payload manager), giving you a fully ready-to-play console from cold boot.
+A Docker container detects when the PS5 boots, runs the full exploit chain (ASLR bypass → GOT leak → TCP pivot → KASLR leak → kernel exploit → elfldr), pushes **kstuff-ng** (FPKG patches) followed by `autoloader.elf` (payload manager), giving you a fully ready-to-play console from cold boot.
+
+Two kernel exploit chains are available, selectable from the web UI:
+- **Wobkot** (default) — deterministic timeout-based UAF, more reliable
+- **Relapse** — race-based AIO UAF, the original chain
 
 ### Fork additions
 
@@ -12,7 +16,9 @@ This fork adds:
 - **Redesigned Web UI** — config editor, DNS rules (blacklist/whitelist), live logs
 - **PS5 state detection** — offline / online / jailbroken; no wasted exploit attempts
 - **Post-exploit silence** — no RAs after success, clean boot to home screen
-- **Bundled kstuff-ng-p2k** — FPKG patches pushed before autoloader for a full chain
+- **Dual exploit chain** — switch between Wobkot (deterministic) and Relapse (race) from the UI
+- **Bundled kstuff-ng-p2k** — FPKG patches pushed before autoloader (toggleable)
+- **DNS profiles** — save/load/switch DNS configs (ships with default + block-all)
 - **Quiet mode** — `--quiet` / `DEBUG=0` for clean logs
 
 > **Authorized consoles only.** This is security research / homebrew tooling for hardware you own or are explicitly allowed to test. See [SECURITY.md](SECURITY.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
@@ -245,7 +251,9 @@ The GitHub Actions workflow runs compile checks, the unit tests and the 56-versi
 | `autoloader.elf` | Default autoloader payload pushed to elfldr (loads pldmgr list on PS5) |
 | `autoload.txt` | Example host-side payload list for `--use-config` |
 | `scripts/collect_logs.py` | Anonymized diagnostic report collector for bug reports |
-| `ps5-blu-point/` | Core exploit: driver, firmware offsets, ROP chains, KASLR, Relapse stages, tools |
+| `ps5-blu-point/` | Exploit chain: Relapse (race-based AIO UAF) — driver, firmware offsets, ROP chains, KASLR, stages |
+| `ps5-blu-wob-point/` | Exploit chain: Wobkot (deterministic timeout UAF) — same structure, different kernel stage |
+| `dns/profiles/` | Saved DNS profiles (default, block-all) |
 | `payloads/kstuff-ng-p2k-*.elf` | Bundled kstuff-ng FPKG patches ([Pharaoh2k/kstuff-ng-p2k](https://github.com/Pharaoh2k/kstuff-ng-p2k)), pushed before autoloader |
 | `dns/dnsmasq.conf` | DNS blocking rules (replaces nanoDNS) — telemetry, updates, CRL blocked |
 | `ps5-blu-point/offsets.py` | 57 firmware offset sets (56 full kernel-chain versions + 14.00 SCENET-only) |
@@ -258,6 +266,7 @@ The GitHub Actions workflow runs compile checks, the unit tests and the 56-versi
 This autoloader wraps and builds on the work of others:
 
 - **Original DHCPv6 blu-point exploit chain:** [Gl0ttis/ps5-blu-point](https://github.com/Gl0ttis/ps5-blu-point) by Gl0ttis and contributors (ASLR/GOT leak, KASLR leak, ROP chain).
+- **Wobkot deterministic kernel UAF (default chain):** [mastersword64/ps5-blu-wob-point](https://github.com/mastersword64/ps5-blu-wob-point) by mastersword64 — combined DHCPv6 + Wobkot deterministic UAF chain, replaces the race-based AIO UAF with a reliable timeout-based approach.
 - **Relapse AIO UAF / kernel R/W / wobkot:** [ufm42/wobkot](https://github.com/ufm42/wobkot) by ufm42; additional Relapse fixes by [Singh2996](https://github.com/Singh2996); testing and domain knowledge by [Dr.Yenyen](https://github.com/DrYenyen).
 - **kexp kernel payload:** [ufm42/kexp](https://github.com/ufm42/kexp) by ufm42 (MIT).
 - **ELF loader / payload delivery:** [ps5-payload-dev/elfldr](https://github.com/ps5-payload-dev/elfldr) (GPL-3.0).

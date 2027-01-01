@@ -2,7 +2,7 @@
 
 Boot-to-jailbreak autoloader for PlayStation 5 using the **DHCPv6 blu-point pre-auth RCE** chain. No Y2JB, no Store tile, no manual "Test Internet Connection".
 
-A Docker container detects when the PS5 boots, runs the full exploit chain (ASLR bypass → GOT leak → TCP pivot → KASLR leak → kernel exploit → elfldr), pushes **kstuff-ng** (FPKG patches) followed by `autoloader.elf` (payload manager), giving you a fully ready-to-play console from cold boot.
+A Docker container detects when the PS5 boots, runs the full exploit chain (ASLR bypass → GOT leak → TCP pivot → KASLR leak → kernel exploit → elfldr), pushes **kstuff-ng** (FPKG patches, toggleable) followed by `autoloader.elf` (payload manager), giving you a fully ready-to-play console from cold boot.
 
 Two kernel exploit chains are available, selectable from the web UI:
 - **Wobkot** (default) — deterministic timeout-based UAF, more reliable
@@ -11,13 +11,13 @@ Two kernel exploit chains are available, selectable from the web UI:
 ### Fork additions
 
 This fork adds:
-- **AF_PACKET raw socket** — bypasses Linux firewalls that silently drop DHCPv6 Solicits
-- **DNS blocking** — bundled dnsmasq replaces nanoDNS (blocks telemetry, updates, CRL)
-- **Redesigned Web UI** — config editor, DNS rules (blacklist/whitelist), live logs
-- **PS5 state detection** — offline / online / jailbroken; no wasted exploit attempts
-- **Post-exploit silence** — no RAs after success, clean boot to home screen
 - **Dual exploit chain** — switch between Wobkot (deterministic) and Relapse (race) from the UI
-- **Bundled kstuff-ng-p2k** — FPKG patches pushed before autoloader (toggleable)
+- **AF_PACKET raw socket** — bypasses Linux firewalls that silently drop DHCPv6 Solicits
+- **Built-in DNS blocking** — bundled dnsmasq replaces nanoDNS (blocks telemetry, updates, CRL)
+- **Redesigned Web UI** — config editor, DNS rules (blacklist/whitelist/redirects), live logs
+- **PS5 state detection** — offline / online / jailbroken; no wasted exploit attempts
+- **Post-exploit silence** — waits for reboot after exploit, no RAs sent post-success
+- **Bundled kstuff-ng-p2k** — FPKG patches pushed after autoloader (toggleable from UI)
 - **DNS profiles** — save/load/switch DNS configs (ships with default + block-all)
 - **Quiet mode** — `--quiet` / `DEBUG=0` for clean logs
 
@@ -27,149 +27,131 @@ This fork adds:
 
 | Firmware | Status |
 |---|---|
-| **2.00 – 13.60** (56 versions) | Complete offset tables (`SCENET`, `LC_GADGETS`, `LK_WRAPPERS`, `KERNEL`) and Relapse offsets; all 56 build the complete offline chain successfully |
-| **14.00** | `SCENET` userland offsets only; no `LC`/`LK`/`KERNEL` tables or Relapse chain |
+| **2.00 – 13.60** (56 versions) | Complete offset tables and kernel exploit chains for both Wobkot and Relapse |
+| **14.00** | `SCENET` userland offsets only; no kernel exploit chain |
 | **14.42+** | Vulnerabilities patched |
 
-**Verification status:**
-
-- **Static/offline:** all 56 versions pass `python3 ps5-blu-point/tools/verify.py -t chain` (pivot size, KASLR size, GOT target, Relapse bootstrap and stage-chain structure; **392 checks**).
-- **Emulator:** 13.00 passes the Unicorn replay (`6/6`) when the 13.00 firmware dumps are supplied locally.
-- **Real hardware end-to-end:** 13.00 and 13.60 are verified configurations in this Docker setup. Other versions have complete offset tables and pass offline checks, but are **not yet hardware-verified with this autoloader wrapper**.
-
-### Hardware-verified firmware reports
+**Hardware-verified:**
 
 | Firmware | Result |
 |---|---|
-| `13.00` | Verified end-to-end (jailbreak + autoloader) with this Docker setup |
+| `13.00` | Verified end-to-end (jailbreak + autoloader) |
 | `13.60` | Verified end-to-end (jailbreak + kstuff + autoloader) with this fork |
 
-If you test another firmware in `2.00–13.60`, please submit the result with the [firmware-support.yml](https://github.com/Darkatek7/ps5-blu-point-autoloader/issues/new?template=firmware-support.yml) issue template and attach a report from `scripts/collect_logs.py`.
-
-Firmware dumps (Sony SPRX binaries) are **not included** in this repository; supply your own locally for the NID/byte/emulation tiers if you want to verify another version.
+If you test another firmware in `2.00–13.60`, please submit the result with the [firmware-support.yml](https://github.com/Darkatek7/ps5-blu-point-autoloader/issues/new?template=firmware-support.yml) issue template.
 
 ## Requirements
 
-- Docker + Compose v2 on Linux with host networking (raw sockets are required; the container runs `privileged: true`)
+- Docker + Compose v2 on Linux (the container runs `privileged: true` with `network_mode: host`)
 - PS5 and Docker host on the **same Layer-2 network segment** (same switch/VLAN or direct Ethernet)
-- DHCPv6 **disabled on your router/UniFi** so the container's rogue DHCPv6 server is the only responder
-- PS5 firmware in the supported range (`2.00–13.60`, tested with `13.00` and `13.60`)
-- For the default mode: a pldmgr setup on the PS5 (`/data/pldmgr/autoload.txt`), or use `--use-config` to push ELF files from the host instead
+- PS5 **DNS set to the Docker host's IP** (so the built-in dnsmasq handles DNS blocking)
+- PS5 firmware in the supported range (`2.00–13.60`)
 
-> **No router or hotspot needed.** Any Linux host (Raspberry Pi, mini-PC, NAS, or bridged Linux VM) on the same LAN / Layer-2 segment works, as long as DHCPv6 is disabled on the main router.
+> **No router or hotspot needed.** Any Linux host (Raspberry Pi, mini-PC, NAS, or bridged Linux VM) on the same LAN works.
 
-## Quick start (Docker Compose)
+## Quick start
 
 ```bash
-git clone https://github.com/Darkatek7/ps5-blu-point-autoloader.git
+git clone https://github.com/CrovLune/ps5-blu-point-autoloader.git
 cd ps5-blu-point-autoloader
 
 cp .env.example .env
-# edit .env: IFACE, TARGET_IP, FIRMWARE (optionally PS5_LL)
+# Edit .env — required settings:
+#   IFACE        = your Linux interface facing the PS5 (e.g. eth0, enp3s0)
+#   TARGET_IP    = your PS5's IPv4 address
+#   FIRMWARE     = your PS5 firmware (e.g. 13.60)
+#   PS5_MAC      = your PS5's MAC address (recommended — prevents wasted ASLR attempts)
+#   DNS_LISTEN   = your Docker host's LAN IP (e.g. 192.168.1.100)
+#   WEBUI_ENABLED = 1
+
 docker compose up -d --build
-docker logs -f ps5-autoload
 ```
 
-Then cold-boot the PS5 normally (or trigger a network reconnect). The container sends IPv6 Router Advertisements and waits for the PS5's DHCPv6 Solicit.
+### PS5 network setup
 
-A successful run shows:
+1. On your PS5, go to **Settings → Network → Set Up Internet Connection**
+2. Set **IP Address** to Manual, configure your PS5 IPv4 (matching `TARGET_IP` in `.env`)
+3. Set **Primary DNS** to your Docker host's IP (matching `DNS_LISTEN`)
+4. Leave **Secondary DNS** empty
+5. **Do not** trigger "Test Internet Connection" — the autoloader detects the PS5 automatically on boot
 
-```text
-[+] N = ... confirmed
-[+] LC = ... (libSceLibcInternal)
-[+] LK = ... (libkernel)
-TCP PIVOT: rop=...B, outer=...B
-[+] Received 495 bytes
-[+] kernel_base = 0xffffffff...
-[+] Echo: 0xdeadbeef 0xcafef00d
-RELAPSE: DONE — DHCPv6 thread exited, TCP closed
-[+] elfldr is accepting connections
-[+] autoloader.elf (...) sent
-*** done: all payloads pushed ***
-```
+### What happens on boot
 
-After success: elfldr listens on `9021`, ftpsrv on `2121`, and IPv4 stays alive. If pldmgr is configured, the payloads from `/data/pldmgr/autoload.txt` start automatically.
+1. PS5 powers on → sends a DHCPv6 Router Solicitation
+2. The container detects it, sends a Router Advertisement, and waits for the DHCPv6 Solicit
+3. The exploit chain runs automatically (~20s)
+4. kstuff (FPKG patches) and autoloader.elf are pushed to the PS5
+5. Payload Manager loads your payloads from `/data/pldmgr/autoload.txt`
+
+Open `http://<docker-host>:9055` for the web UI with live logs, config editor, and DNS management.
 
 ### Configuration
 
-`.env` (or environment variables) controls `docker-compose.yml`:
+`.env` controls `docker-compose.yml`:
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `IFACE` | `eth0` | Linux interface facing the PS5 |
-| `TARGET_IP` | `10.77.0.2` | PS5 IPv4 address (DHCPv4 or static) |
-| `FIRMWARE` | `13.00` | PS5 firmware version, e.g. `12.70`, `13.20`, `13.60` (this fork tested on `13.60`) |
-| `PS5_LL` | empty | Optional PS5 IPv6 link-local address filter (useful on busy LANs) |
-| `PS5_MAC` | empty | Optional PS5 MAC address; derives the link-local via EUI-64 if `PS5_LL` is empty |
+| `TARGET_IP` | `10.77.0.2` | PS5 IPv4 address |
+| `FIRMWARE` | `13.00` | PS5 firmware version (e.g. `13.60`) |
+| `PS5_MAC` | empty | PS5 MAC address — derives link-local via EUI-64 (recommended) |
+| `PS5_LL` | empty | PS5 IPv6 link-local override (auto-derived from MAC if empty) |
+| `EXPLOIT_CHAIN` | `wobkot` | Kernel exploit: `wobkot` (deterministic UAF) or `relapse` (race UAF) |
+| `KSTUFF_ENABLED` | `1` | Push kstuff FPKG patches: `1`/`true`/`yes` or `0`/`false`/`no` |
 | `PAYLOAD` | `relapse` | Exploit payload name |
-| `RETRY_DELAY` | `2` | Seconds between failed whole-cycle retries |
-| `KASLR_SETTLE_US` | `0` | Optional settle window (us) before the KASLR route socket (e.g. `300000` on 4.51) |
-| `PAYLOAD_DELAY` | `0` | Optional seconds to wait after elfldr comes up before pushing payloads (e.g. `15` on 4.51) |
-| `ELFLDR_PORT` | `9021` | Payload port served by elfldr after the exploit |
-| `WEBUI_ENABLED` | `0` | Optional Web UI. Off by default; accepts `1`, `true`, `yes` (case-insensitive) |
-| `WEBUI_PORT` | `9055` | Web UI listen port (used only when `WEBUI_ENABLED` is on) |
-| `WEBUI_HOST` | `0.0.0.0` | Web UI bind address (used only when `WEBUI_ENABLED` is on) |
-| `WEBUI_AUTO_START` / `AUTO_START` | empty | When the Web UI is on, start `blu_autoload.py --loop` on boot. Empty lets the UI decide (see below) |
+| `DNS_LISTEN` | **required** | Docker host LAN IP for DNS (e.g. `192.168.1.100`) |
+| `ELFLDR_PORT` | `9021` | Payload port served by elfldr |
+| `AUTO_START` | empty | Auto-start daemon on container boot (`1` = yes, `0` = wait for UI) |
+| `WEBUI_ENABLED` | `0` | Enable web UI (`1`/`true`/`yes`) |
+| `WEBUI_PORT` | `9055` | Web UI listen port |
+| `DEBUG` | empty | Verbose exploit output (`1` = verbose) |
 
-Invalid configuration (bad `IFACE`/`TARGET_IP`/`FIRMWARE`, invalid `PS5_MAC`, missing autoloader/payload files) exits with code **2** and a clear message instead of retrying forever. For manual runs, the same variables are read by `blu_autoload.py`; CLI flags override environment values. The legacy aliases `PS5_FIRMWARE` and `ELFDR_PORT` are also accepted.
+All settings are editable from the web UI without touching `.env`.
 
-### Optional Web UI
+### Web UI
 
-The container stays a headless daemon unless you opt in. With `WEBUI_ENABLED=0` (the default), `docker-entrypoint.sh` runs the same loop as before and opens **no** listening port.
+Enable with `WEBUI_ENABLED=1` in `.env`, then open `http://<docker-host>:9055`.
 
-```bash
-# in .env
-WEBUI_ENABLED=1
-# then rebuild / recreate
-docker compose up -d --build
-```
+Features:
+- **Config panel** — all settings, interface detection, firmware selection, exploit chain dropdown, kstuff toggle
+- **DNS tab** — blacklist/whitelist/redirect rules with descriptions, move between lists, raw config editor, upstream DNS presets
+- **DNS profiles** — save/load/switch DNS configs (ships with `default` and `block-all`)
+- **Live logs** — SSE streaming with colored output (green = success, red = error)
+- **Controls** — Start / Stop / Restart / Save & Restart
 
-Open `http://<docker-host>:9055` on the LAN. Because Compose uses `network_mode: host`, the UI binds on the host itself (`WEBUI_HOST` / `WEBUI_PORT`).
+> **No authentication.** Keep it on a trusted LAN. Do not expose port 9055 to the internet.
 
-The UI is a small Python standard-library server (no Flask, no CDN, no extra packages). It can:
+### DNS blocking
 
-- detect host interfaces (physical LAN names such as `eth*` / `en*` / `end*` / `wlan*` first; `lo` is hidden) and load firmware versions from `blu_autoload`
-- edit every current autoloader option, with a live EUI-64 IPv6 link-local preview from `PS5_MAC`
-- Start / Stop / Restart / Save & Restart the `blu_autoload.py --loop` supervisor, plus a one-shot `--dry-run`
-- stream logs over Server-Sent Events, and collect an anonymized diagnostic report in the browser
+The bundled dnsmasq container replaces nanoDNS. Set your PS5's Primary DNS to the Docker host's IP.
 
-Saved settings live in `/data/webui-config.json` on the `ps5-autoload-data` volume, so they survive container restarts. Environment variables seed the first-run defaults.
+**What's blocked:** Sony telemetry, firmware updates (all regional servers), CRL revocation, commerce fingerprinting, unknown codename services.
 
-`WEBUI_AUTO_START` (or `AUTO_START`) controls boot behaviour while the UI is enabled:
+**What's allowed:** Game art/icons, trophy UI, video trailers, connectivity checks, store distribution.
 
-- `1` / `true` / `yes`: start the daemon automatically
-- `0` / `false` / `no`: wait until you press Start
-- empty: start automatically if autoloader env vars are already set, or if you enabled auto-start in the UI and saved it
+**Redirects:** Game download CDNs (`gs2`, `gst`) → `127.0.0.1` for bridge interception.
 
-> **No authentication.** The Web UI is meant for a trusted LAN. Do not publish port 9055 to the internet or an untrusted network. Anyone who can open the page can start the exploit daemon and read logs.
+Edit rules from the web UI's DNS tab, or switch between profiles (e.g. `block-all` for total isolation).
 
-A configuration error (exit code 2) is shown in the UI status instead of spinning in a restart loop. Stop / Restart / container SIGTERM terminate the autoloader process group.
-
-`ps5-blu-point/` is bind-mounted read-only; code changes take effect on the next container cycle without rebuilding. Rebuild after changing `blu_autoload.py`, `autoloader.elf`, or the entrypoint:
-
-```bash
-docker compose up -d --build
-```
-
-Host reboot: the container restarts itself (`restart: unless-stopped`).
-
-> **Only run one instance.** Do not run a systemd unit or a second `blu_autoload.py --loop` alongside the container; two exploit instances compete for the same DHCPv6/TCP exchange and cause random failures.
+> **Disable nanoDNS on the PS5.** Since DNS now points to this container, the nanoDNS payload on the PS5 is bypassed and should be disabled to avoid conflicts.
 
 ## How it works
 
 1. **Router Advertisement**: the host advertises `M=1,O=1`; the PS5 sends a DHCPv6 Solicit.
-2. **ASLR bypass**: oversized Advertise with `IA_NA` leaks heap metadata; the real `libSceNet` receive buffer address is derived from the leak.
+2. **ASLR bypass**: oversized Advertise with `IA_NA` leaks heap metadata; the real `libSceNet` receive buffer address is derived.
 3. **GOT leak**: DNS overflow + fake-chunk unlink + timer chain leaks `libSceLibcInternal` and `libkernel` bases.
-4. **TCP pivot**: timer-2 ROP opens `:9020`, accepts the host, sets `SO_RCVLOWAT=0x500`, reads the 1280-byte KASLR chain, and pivots into it.
-5. **KASLR leak**: route-socket leak sends 495 bytes over TCP; `recvmsg(MSG_WAITALL)` reads the padded 4096-byte Relapse bootstrap.
-6. **Relapse**: kernel read/write + privilege escalation + kexp + elfldr launch; `stage_done` repairs stale timer/session lists, releases `sceNetSync(3)`, and exits the hijacked thread so IPv4 and the shell stay healthy.
-7. **Autoload**: `blu_autoload.py` waits for elfldr on `9021` and pushes `autoloader.elf`, which loads `/data/pldmgr/autoload.txt` on the PS5.
+4. **TCP pivot**: timer-2 ROP opens `:9020`, accepts the host, reads the KASLR chain, and pivots into it.
+5. **KASLR leak**: route-socket leak sends kernel base over TCP.
+6. **Kernel exploit** (selectable):
+   - **Wobkot** (default): deterministic AIO multi-wait UAF → sendmsg spray → sysctl OID corruption → kernel R/W → privilege escalation → elfldr
+   - **Relapse**: race-based AIO UAF → kernel R/W → privilege escalation → kexp → elfldr
+7. **Autoload**: `blu_autoload.py` waits for elfldr on `9021`, pushes kstuff (if enabled) then `autoloader.elf`.
 
 ## Manual usage (without Docker)
 
 ```bash
-# same L2 segment; root is required for raw sockets
-sudo python3 blu_autoload.py --iface eth0 --target-ip 10.77.0.2 --firmware 13.00
+# root required for raw sockets
+sudo python3 blu_autoload.py --iface eth0 --target-ip 10.77.0.2 --firmware 13.60
 
 # list supported firmware versions
 python3 blu_autoload.py --list-firmware
@@ -177,88 +159,33 @@ python3 blu_autoload.py --list-firmware
 # elfldr already running: only push the autoloader
 sudo python3 blu_autoload.py --skip-exploit --target-ip 10.77.0.2
 
-# alternative mode: push ELF files listed in autoload.txt instead of autoloader.elf
+# push ELF files listed in autoload.txt instead of autoloader.elf
 sudo python3 blu_autoload.py --iface eth0 --target-ip 10.77.0.2 \
   --use-config --config autoload.txt --payload-dir /path/to/elfs
-
-# show the plan without touching the console
-python3 blu_autoload.py --dry-run
 ```
-
-`autoload.txt` format: one ELF filename per line (relative to `--payload-dir`), `#` comments, `!<ms>` delay before the next payload.
-
-Manual host mode needs Python 3.8+ and root/sudo; on Windows, use Scapy + Npcap for Router Advertisements (see `ps5-blu-point/README.md`).
 
 ## Troubleshooting
 
-**First collect a diagnostic report** instead of pasting raw terminal output:
-
-```bash
-python3 scripts/collect_logs.py --iface eth0 --target-ip 10.77.0.2 --firmware 13.00
-```
-
-This writes `ps5-autoload-report-YYYYMMDD-HHMMSS.md` containing git/version info, container inspect summary, network/port checks and recent `docker logs`. By default IPv4/IPv6 addresses, MAC addresses and secrets are replaced with placeholders; use `--raw` only for a private report. Attach the generated `.md` to the GitHub issue.
-
-Common issues:
-
-- **No Solicit / ASLR timeout**: PS5 and host must share an L2 segment; disable DHCPv6 on the router; make sure IPv6/link-local is enabled on `IFACE`; cold-boot the PS5 once. Waking from rest mode resumes the old session instead of making a fresh DHCPv6 request.
-- **One attempt per boot**: after a failed attempt, power-cycle the PS5 completely (cold boot); retrying without a reboot often fails because lease/buffer state is already consumed.
-- **Duplicate runners**: stop/disable any old systemd service or manual loop before using Docker Compose.
-- **Collector shows `ftpsrv` down but `elfldr` up**: check `/data/pldmgr/autoload.txt` and give pldmgr a few seconds to start payloads.
-- **Firmware fails at a stage**: open a firmware-support issue with the collected report and the exact firmware version.
-
-## FAQ
-
-**I don't have `pldmgr` on the PS5 yet. Can I still run this?**
-Yes. After the exploit finishes, `elfldr` listens on port `9021`, so you can push payloads manually once. Alternatively, use `--use-config` to push host-side ELF files listed in `autoload.txt` (see [Manual usage](#manual-usage-without-docker)).
-
-**Can I run this with Docker Desktop on Windows or macOS?**
-Not reliably. `network_mode: host` does not pass raw sockets cleanly on Docker Desktop. Use a real Linux host, Raspberry Pi, or bridged Linux VM. On Windows you can also use the manual Scapy + Npcap path described in [`ps5-blu-point/README.md`](ps5-blu-point/README.md).
-
-**Does this work on an ESP32 or LuckFox Pico?**
-LuckFox Pico and other small Linux SBCs work well as a dedicated LAN box. ESP32 is not supported by this Python/Docker stack.
-
-## Verification and development
-
-No external Python dependencies are needed for the offline chain checks:
-
-```bash
-# compile all Python sources
-python3 -m compileall -q blu_autoload.py webui.py ps5-blu-point scripts tests
-
-# unit tests (firmware table counts, collector redaction)
-python3 -m unittest discover -s tests -v
-
-# build and validate chains for all 56 firmware versions
-python3 ps5-blu-point/tools/verify.py -t chain
-
-# optional: NID / byte / Unicorn checks for one firmware (needs local dumps)
-# place dumps at ps5-blu-point/firmware/<fw>/libSceNet.sprx,
-# libSceLibcInternal.sprx and libkernel_sys.sprx first (not included)
-python3 ps5-blu-point/tools/verify.py -f 13.00 -t nid,bytes,emu
-```
-
-The GitHub Actions workflow runs compile checks, the unit tests and the 56-version chain check on every push/PR.
+- **No Solicit / ASLR timeout**: PS5 and host must share an L2 segment. Make sure PS5 DNS points to the Docker host. Cold-boot the PS5 (rest mode resumes old sessions).
+- **Black screen after exploit**: Usually DNS-related — PS5 can't resolve domains during boot. Make sure dnsmasq is running and `DNS_LISTEN` is correct.
+- **One attempt per boot**: after a failed attempt, power-cycle the PS5. The autoloader waits for reboot automatically in loop mode.
+- **kstuff crash**: Disable kstuff from the UI toggle and reboot. Some titles have DLC conflicts (fixed in kstuff v1.06.5+).
 
 ## Repository layout
 
 | Path | Purpose |
 |---|---|
-| `blu_autoload.py` | Host glue: exploit runner, elfldr wait, autoloader/ELF push, `--loop`, firmware listing |
-| `webui.py`, `webui/` | Optional stdlib Web UI and process supervisor (`WEBUI_ENABLED`) |
-| `Dockerfile`, `docker-compose.yml`, `docker-entrypoint.sh` | Host-networked privileged container daemon |
-| `.env.example` | Configuration template for Compose |
-| `autoloader.elf` | Default autoloader payload pushed to elfldr (loads pldmgr list on PS5) |
-| `autoload.txt` | Example host-side payload list for `--use-config` |
-| `scripts/collect_logs.py` | Anonymized diagnostic report collector for bug reports |
-| `ps5-blu-point/` | Exploit chain: Relapse (race-based AIO UAF) — driver, firmware offsets, ROP chains, KASLR, stages |
-| `ps5-blu-wob-point/` | Exploit chain: Wobkot (deterministic timeout UAF) — same structure, different kernel stage |
-| `dns/profiles/` | Saved DNS profiles (default, block-all) |
-| `payloads/kstuff-ng-p2k-*.elf` | Bundled kstuff-ng FPKG patches ([Pharaoh2k/kstuff-ng-p2k](https://github.com/Pharaoh2k/kstuff-ng-p2k)), pushed before autoloader |
-| `dns/dnsmasq.conf` | DNS blocking rules (replaces nanoDNS) — telemetry, updates, CRL blocked |
-| `ps5-blu-point/offsets.py` | 57 firmware offset sets (56 full kernel-chain versions + 14.00 SCENET-only) |
-| `ps5-blu-point/tools/` | `verify.py` (NID/byte/chain/emulator tiers), `replay_chain.py`, `verify_offsets.py` |
-| `tests/` | Unit tests for firmware tables, log redaction, and the optional Web UI |
+| `blu_autoload.py` | Host glue: exploit runner, elfldr wait, payload push, `--loop`, state detection |
+| `webui.py`, `webui/` | Web UI server — config editor, DNS manager, log streaming |
+| `ps5-blu-point/` | Exploit chain: Relapse (race-based AIO UAF) |
+| `ps5-blu-wob-point/` | Exploit chain: Wobkot (deterministic timeout UAF) |
+| `dns/dnsmasq.conf` | DNS blocking rules (replaces nanoDNS) |
+| `dns/profiles/` | Saved DNS profiles (`default`, `block-all`) |
+| `payloads/` | Bundled payloads (kstuff-ng-p2k) |
+| `Dockerfile`, `docker-compose.yml` | Container setup (privileged, host network, DNS sidecar) |
+| `.env.example` | Configuration template |
+| `autoloader.elf` | Default autoloader payload pushed to elfldr |
+| `tests/` | Unit tests |
 | `.github/` | CI workflow and issue templates |
 
 ## Credits and license
@@ -266,14 +193,14 @@ The GitHub Actions workflow runs compile checks, the unit tests and the 56-versi
 This autoloader wraps and builds on the work of others:
 
 - **Original DHCPv6 blu-point exploit chain:** [Gl0ttis/ps5-blu-point](https://github.com/Gl0ttis/ps5-blu-point) by Gl0ttis and contributors (ASLR/GOT leak, KASLR leak, ROP chain).
-- **Wobkot deterministic kernel UAF (default chain):** [mastersword64/ps5-blu-wob-point](https://github.com/mastersword64/ps5-blu-wob-point) by mastersword64 — combined DHCPv6 + Wobkot deterministic UAF chain, replaces the race-based AIO UAF with a reliable timeout-based approach.
+- **Wobkot deterministic kernel UAF (default chain):** [mastersword64/ps5-blu-wob-point](https://github.com/mastersword64/ps5-blu-wob-point) by mastersword64 — combined DHCPv6 + Wobkot deterministic UAF chain.
 - **Relapse AIO UAF / kernel R/W / wobkot:** [ufm42/wobkot](https://github.com/ufm42/wobkot) by ufm42; additional Relapse fixes by [Singh2996](https://github.com/Singh2996); testing and domain knowledge by [Dr.Yenyen](https://github.com/DrYenyen).
 - **kexp kernel payload:** [ufm42/kexp](https://github.com/ufm42/kexp) by ufm42 (MIT).
 - **ELF loader / payload delivery:** [ps5-payload-dev/elfldr](https://github.com/ps5-payload-dev/elfldr) (GPL-3.0).
-- **Autoloader projects:** [itsPLK/ps5-unified-autoloader](https://github.com/itsPLK/ps5-unified-autoloader) (source of `autoloader.elf`, GPL-3.0) and [itsPLK/ps5-y2jb-autoloader](https://github.com/itsPLK/ps5-y2jb-autoloader) (autoload/`autoload.txt` workflow and format inspiration, GPL-3.0).
-- **Configuration hardening ideas:** [NotUncleBob](https://github.com/NotUncleBob) (MergeConflict) via [PR #2](https://github.com/Darkatek7/ps5-blu-point-autoloader/pull/2): env-driven defaults, `PS5_MAC` link-local derivation, config-error exit code.
+- **Autoloader projects:** [itsPLK/ps5-unified-autoloader](https://github.com/itsPLK/ps5-unified-autoloader) (source of `autoloader.elf`, GPL-3.0) and [itsPLK/ps5-y2jb-autoloader](https://github.com/itsPLK/ps5-y2jb-autoloader) (autoload/`autoload.txt` workflow, GPL-3.0).
+- **Configuration hardening:** [NotUncleBob](https://github.com/NotUncleBob) (MergeConflict) via [PR #2](https://github.com/Darkatek7/ps5-blu-point-autoloader/pull/2): env-driven defaults, `PS5_MAC` link-local derivation, config-error exit code.
 - **kstuff-ng (FPKG patches):** [EchoStretch/kstuff-ng](https://github.com/EchoStretch/kstuff-ng) by EchoStretch, based on sleirsgoevy's original kstuff. This fork bundles [Pharaoh2k/kstuff-ng-p2k](https://github.com/Pharaoh2k/kstuff-ng-p2k) (GPL-3.0).
-- **nanoDNS (DNS blocking rules):** [drakmor/nanoDNS](https://github.com/drakmor/nanoDNS) by drakmor — the dnsmasq rules in this fork replicate nanoDNS's blocking behavior.
+- **nanoDNS (DNS blocking rules):** [drakmor/nanoDNS](https://github.com/drakmor/nanoDNS) by drakmor — the dnsmasq rules replicate nanoDNS's blocking behavior.
 - **Upstream autoloader:** [Darkatek7/ps5-blu-point-autoloader](https://github.com/Darkatek7/ps5-blu-point-autoloader) by Darkatek7.
 
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for provenance, third-party components and their licenses. No warranty is provided and use is at your own risk. This repository does not redistribute Sony firmware binaries.

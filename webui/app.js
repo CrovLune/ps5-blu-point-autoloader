@@ -79,7 +79,8 @@
     $("elfldr-port").value = cfg.ELFLDR_PORT || "";
     $("auto-start").checked = cfg.AUTO_START === "1" || cfg.AUTO_START === true;
     $("kstuff-enabled").checked = cfg.KSTUFF_ENABLED !== "0" && cfg.KSTUFF_ENABLED !== false;
-    $("exploit-chain").value = cfg.EXPLOIT_CHAIN || "relapse";
+    $("exploit-chain").value = cfg.EXPLOIT_CHAIN || "wobkot";
+    if (meta.kstuff_version) $("kstuff-version").textContent = "v" + meta.kstuff_version;
     filling = false;
     updatePreview();
     setStatus(meta.status);

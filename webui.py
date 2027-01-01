@@ -309,6 +309,16 @@ def validate_config(cfg: dict, *, require_iface_exists: bool = True) -> list[str
     return errors
 
 
+def _detect_kstuff_version():
+    payloads_dir = os.path.join(APP_DIR, "payloads")
+    if not os.path.isdir(payloads_dir):
+        return None
+    for f in sorted(os.listdir(payloads_dir), reverse=True):
+        if f.startswith("kstuff-ng-p2k-") and f.endswith(".elf"):
+            return f.replace("kstuff-ng-p2k-", "").replace(".elf", "")
+    return None
+
+
 DNS_CONFIG_PATH = os.environ.get("DNS_CONFIG_PATH", "/dns/dnsmasq.conf")
 DNS_CONTAINER = os.environ.get("DNS_CONTAINER", "ps5-dns")
 DNS_PROFILES_DIR = os.path.join(os.path.dirname(DNS_CONFIG_PATH), "profiles")
@@ -880,6 +890,7 @@ class WebUIApp:
                 "port": self.port,
                 "auth": False,
             },
+            "kstuff_version": _detect_kstuff_version(),
         }
 
     def make_handler(self):

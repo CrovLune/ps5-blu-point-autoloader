@@ -243,6 +243,8 @@ legend { margin-bottom: 4px; padding: 0; }
 }
 .name { line-height: 1.3; }
 .name code { display: block; color: var(--muted); font: 0.6875rem/1.4 var(--mono); }
+.version-tag { font-size: 0.75rem; color: var(--muted); background: var(--surface-2); padding: 1px 6px; border-radius: 4px; margin-left: 4px; }
+.row input[type="checkbox"] { justify-self: end; }
 .row input, .row select { font-weight: 500; font-variant-numeric: tabular-nums; }
 .row select { padding-left: 6px; } /* browsers inset select text by 4px */
 .row ::placeholder { font-weight: 400; }

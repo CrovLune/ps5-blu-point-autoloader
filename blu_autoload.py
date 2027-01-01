@@ -482,7 +482,7 @@ def main():
                     help="autoload.txt-style payload list (only with --use-config) [env: CONFIG]")
     ap.add_argument("--payload-dir", default=None,
                     help="directory containing the ELF files (default: directory of --config)")
-    chain = env("EXPLOIT_CHAIN", "relapse")
+    chain = env("EXPLOIT_CHAIN", "wobkot")
     chain_dir = "ps5-blu-wob-point" if chain == "wobkot" else "ps5-blu-point"
     ap.add_argument("--exploit-path", default=os.path.join(script_dir, chain_dir, "exploit.py"),
                     help="path to exploit.py [env: EXPLOIT_CHAIN=relapse|wobkot]")

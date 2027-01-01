@@ -60,7 +60,7 @@ DEFAULTS = {
     "ELFLDR_PORT": str(blu_autoload.DEFAULT_ELFLDR_PORT),
     "AUTO_START": "0",
     "KSTUFF_ENABLED": "1",
-    "EXPLOIT_CHAIN": "relapse",
+    "EXPLOIT_CHAIN": "wobkot",
 }
 
 TRUTHY = {"1", "true", "yes", "on"}

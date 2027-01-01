@@ -44,6 +44,7 @@ CONFIG_KEYS = (
     "ELFLDR_PORT",
     "AUTO_START",
     "KSTUFF_ENABLED",
+    "EXPLOIT_CHAIN",
 )
 
 DEFAULTS = {
@@ -59,6 +60,7 @@ DEFAULTS = {
     "ELFLDR_PORT": str(blu_autoload.DEFAULT_ELFLDR_PORT),
     "AUTO_START": "0",
     "KSTUFF_ENABLED": "1",
+    "EXPLOIT_CHAIN": "relapse",
 }
 
 TRUTHY = {"1", "true", "yes", "on"}

@@ -65,7 +65,14 @@
               </label>
               <label class="row">
                 <span class="name">Payload <code>PAYLOAD</code></span>
-                <input id="payload" name="PAYLOAD" value="relapse" spellcheck="false">
+                <input id="payload" name="PAYLOAD" value="relapse" spellcheck="false" disabled>
+              </label>
+              <label class="row">
+                <span class="name">Exploit chain</span>
+                <select id="exploit-chain" name="EXPLOIT_CHAIN">
+                  <option value="relapse">Relapse (race UAF)</option>
+                  <option value="wobkot">Wobkot (deterministic UAF)</option>
+                </select>
               </label>
               <label class="row">
                 <span class="name">Start on boot <code>AUTO_START</code></span>

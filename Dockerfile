@@ -8,6 +8,7 @@ COPY payloads/ ./payloads/
 COPY webui/ ./webui/
 COPY scripts/collect_logs.py ./scripts/collect_logs.py
 COPY ps5-blu-point/ ./ps5-blu-point/
+COPY ps5-blu-wob-point/ ./ps5-blu-wob-point/
 
 # Persistent daemon: run blu_autoload, wait, repeat forever.
 # Each run: DHCPv6 exploit -> elfldr (9021) -> autoloader.elf -> pldmgr.

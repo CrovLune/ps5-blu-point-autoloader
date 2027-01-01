@@ -60,6 +60,7 @@
       ELFLDR_PORT: $("elfldr-port").value.trim(),
       AUTO_START: $("auto-start").checked ? "1" : "0",
       KSTUFF_ENABLED: $("kstuff-enabled").checked ? "1" : "0",
+      EXPLOIT_CHAIN: $("exploit-chain").value,
     };
   }
 
@@ -78,6 +79,7 @@
     $("elfldr-port").value = cfg.ELFLDR_PORT || "";
     $("auto-start").checked = cfg.AUTO_START === "1" || cfg.AUTO_START === true;
     $("kstuff-enabled").checked = cfg.KSTUFF_ENABLED !== "0" && cfg.KSTUFF_ENABLED !== false;
+    $("exploit-chain").value = cfg.EXPLOIT_CHAIN || "relapse";
     filling = false;
     updatePreview();
     setStatus(meta.status);

@@ -203,12 +203,12 @@ def firmware_versions():
 # ──────────────────────────── exploit runner ────────────────────────────
 
 def run_exploit(exploit_py, iface, target_ip, firmware, verbose,
-                ps5_ll=None, payload="relapse", kaslr_settle_us=0):
-    """Run blu-point's exploit.py (Relapse chain) as a subprocess.
+                ps5_ll=None, payload="relapse", kaslr_settle_us=0,
+                chain="relapse"):
+    """Run blu-point's exploit.py as a subprocess.
 
-    exploit.py sends Router Advertisements and waits for the PS5's DHCPv6
-    Solicit (up to ~3 min), runs the full chain, launches elfldr, then exits.
-    Needs root (raw sockets). Output is streamed straight to the terminal.
+    Builds CLI args based on which chain is selected, since wobkot and
+    relapse accept different flags.
     """
     if not os.path.isfile(exploit_py):
         print(f"[!] exploit.py not found at: {exploit_py} (use --exploit-path)")
@@ -216,21 +216,23 @@ def run_exploit(exploit_py, iface, target_ip, firmware, verbose,
     cmd = [
         sys.executable, "-u", exploit_py,
         "--iface", iface,
-        "--target-ip", target_ip,
         "--firmware", firmware,
         "--payload", payload,
     ]
-    if ps5_ll:
-        # Fixed PS5 link-local (MAC-derived). Without it, when the PS5
-        # has no ARP entry yet, foreign devices' Solicits are accepted
-        # and eat all 15 ASLR attempts.
-        cmd += ["--ps5-ll", ps5_ll]
-    if kaslr_settle_us:
-        cmd += ["--kaslr-settle-us", str(kaslr_settle_us)]
-    if verbose:
-        cmd.append("-v")
+    is_relapse = chain == "relapse"
+    if is_relapse:
+        cmd += ["--target-ip", target_ip]
+        if ps5_ll:
+            cmd += ["--ps5-ll", ps5_ll]
+        if kaslr_settle_us:
+            cmd += ["--kaslr-settle-us", str(kaslr_settle_us)]
+        if verbose:
+            cmd.append("-v")
+        else:
+            cmd.append("-q")
     else:
-        cmd.append("-q")
+        if verbose:
+            cmd.append("-v")
     try:
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                  bufsize=1, universal_newlines=True)
@@ -356,7 +358,8 @@ def do_cycle(args, steps):
         rc = run_exploit(args.exploit_path, args.iface, args.target_ip,
                          args.firmware, args.verbose, args.ps5_ll,
                          payload=args.payload,
-                         kaslr_settle_us=args.kaslr_settle_us)
+                         kaslr_settle_us=args.kaslr_settle_us,
+                         chain=args.exploit_chain)
         if rc == EXIT_CONFIG:
             print(f"[-] exploit.py exited with code {rc}: configuration error (not retrying)")
             args._config_error = True
@@ -484,6 +487,8 @@ def main():
                     help="directory containing the ELF files (default: directory of --config)")
     chain = env("EXPLOIT_CHAIN", "wobkot")
     chain_dir = "ps5-blu-wob-point" if chain == "wobkot" else "ps5-blu-point"
+    ap.add_argument("--exploit-chain", default=chain,
+                    help="exploit chain: wobkot or relapse [env: EXPLOIT_CHAIN]")
     ap.add_argument("--exploit-path", default=os.path.join(script_dir, chain_dir, "exploit.py"),
                     help="path to exploit.py [env: EXPLOIT_CHAIN=relapse|wobkot]")
     ap.add_argument("--elfldr-port", type=int,

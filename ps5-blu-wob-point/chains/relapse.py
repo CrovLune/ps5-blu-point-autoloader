@@ -24,7 +24,7 @@ from rop import (
     UCRED_CR_PRISON,
     JB_ATTR,
 )
-from chains.relapse_stages import RelapseStageMixin
+from chains.relapse_stages import RelapseStageMixin, _stage_log
 
 from chains.relapse_offsets import RELAPSE_OFFSETS
 
@@ -123,7 +123,7 @@ class RelapseOrchestrator(RelapseStageMixin):
         except Exception:
             pass
         if self.diag:
-            print(f'[relapse] SEND {len(chain_bytes)}B -> {dest:#x} (fd_slot={self.CONN_FD_LOC:#x})')
+            _stage_log(f'[relapse] SEND {len(chain_bytes)}B -> {dest:#x} (fd_slot={self.CONN_FD_LOC:#x})')
         self.conn.sendall(payload)
         self._next_dest = 'A' if self._next_dest == 'B' else 'B'
         do_read = read_marker if read_marker is not None else self.diag
@@ -191,7 +191,7 @@ class RelapseOrchestrator(RelapseStageMixin):
         self.SCRATCH = base + 0x1000
         self.CHAIN_A = selected
         self.CHAIN_B = base + 0x10000
-        print(f'[relapse] Work area mapped at {base:#x}: '
+        _stage_log(f'[relapse] Work area mapped at {base:#x}: '
               f'scratch={self.SCRATCH:#x} '
               f'chain_a={self.CHAIN_A:#x} chain_b={self.CHAIN_B:#x}')
 
@@ -210,7 +210,7 @@ class RelapseOrchestrator(RelapseStageMixin):
                 pass
             raise RuntimeError(f'copied TCP fd invalid: {ack.hex()}')
         self.CONN_FD_LOC = new_fd_loc
-        print(f'[relapse] TCP fd copied to {new_fd_loc:#x} '
+        _stage_log(f'[relapse] TCP fd copied to {new_fd_loc:#x} '
               f'(fd={_u64(ack)})')
 
     def _diag_net_state(self):
@@ -239,7 +239,7 @@ class RelapseOrchestrator(RelapseStageMixin):
                       conn_fd_loc=self.CONN_FD_LOC)
         msg = r.place(b'WOBKOT DIAG\x00')
         r.set(marker, r.addr(msg))
-        print('[relapse] Stage: diag_net_state (TCP dump)')
+        _stage_log('[relapse] Stage: diag_net_state (TCP dump)')
         self._send_chain(r.build(auto_ending=False), read_marker=False)
         cp = _recv_exact(self.conn, 8, timeout=4)
         print(f'[PS5] checkpoint {cp!r}')
